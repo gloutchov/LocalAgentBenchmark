@@ -279,7 +279,14 @@ a1d7523cecdec3dfe80ddc9b8276c7d6e0073ee208af7f438c36d2b25c7629ca  LocalAgentBenc
 - Criteri di accettazione: uscita dalla workspace bloccata tecnicamente nel backend sandbox; modalità corrente mantenuta e segnalata; report aggregato su più run.
 - Test: unit, integrazione, sicurezza e smoke macOS/Windows/Linux.
 - Documentazione: tutti i manuali, security model e MAP.
-- Stato: **milestone integrata con fast-forward su `main` dopo l'approvazione esplicita del progettista. Il run standard `20260830-182507` ha individuato il diniego `realpath` degli antenati della workspace, poi corretto concedendo soltanto metadata letterali sui path autorizzati. Compileall e 40 test sono verdi; i probe macOS verificano `realpath`, sostituzione interna, lettura esterna negata e rete limitata. Dopo il diagnostico `20260830-201021`, lo smoke valido `20260830-202615` ha completato `targeted_patch` con Qwen 9B MLX a 100/100 in 151,9 s, integrità valida, Seatbelt enforced e tre tool `edit` riusciti. Le CI finali del branch (`33418463014`), della PR (`33418466714`) e di `main` (`33418580601`) sono verdi su macOS, Windows e Ubuntu. Tag `v0.2.0`, push e rimozione del branch sono autorizzati nel workflow corrente; la GitHub release non è inclusa nell'autorizzazione e resta pendente. Il confronto `comparison-m2-real-bounded`, il limite Windows audit-only accettato e il follow-up M3 restano invariati.**
+- Stato: **milestone integrata con fast-forward su `main` dopo l'approvazione esplicita del progettista. Il run standard `20260830-182507` ha individuato il diniego `realpath` degli antenati della workspace, poi corretto concedendo soltanto metadata letterali sui path autorizzati. Compileall e 40 test sono verdi; i probe macOS verificano `realpath`, sostituzione interna, lettura esterna negata e rete limitata. Dopo il diagnostico `20260830-201021`, lo smoke valido `20260830-202615` ha completato `targeted_patch` con Qwen 9B MLX a 100/100 in 151,9 s, integrità valida, Seatbelt enforced e tre tool `edit` riusciti. Le CI finali del branch (`33418463014`), della PR (`33418466714`) e di `main` (`33418580601`) sono verdi su macOS, Windows e Ubuntu. Tag `v0.2.0`, push e rimozione del branch sono autorizzati nel workflow di chiusura della milestone. Il confronto `comparison-m2-real-bounded`, il limite Windows audit-only accettato e il follow-up M3 restano invariati.**
+
+- Pubblicazione autorizzata e completata il 28 novembre 2026 dal tag `v0.2.0` sul commit `824de19142660044992d274acfbf23ef19483272`. Gli archivi sorgente allegati e quelli automatici di GitHub sono stati riscaricati e confrontati con gli 85 file del tag. I due allegati coincidono con `SHA256SUMS.txt`. Lo smoke dall'archivio estratto ha verificato l'avvio della CLI con `--help`. [Release v0.2.0](https://github.com/gloutchov/LocalAgentBenchmark/releases/tag/v0.2.0)
+
+```text
+e69d09c4866d142860a9c12e77f9764e4ef257f0d4cbc9b8763296b09c043192  LocalAgentBenchmark-0.2.0.zip
+c5e3ec2c39ddc4f1fa5a93498496238e144e9ed66fad36a837fbbb67c6c61f05  LocalAgentBenchmark-0.2.0.tar.gz
+```
 
 ### Checklist milestone 2
 
@@ -308,7 +315,7 @@ a1d7523cecdec3dfe80ddc9b8276c7d6e0073ee208af7f438c36d2b25c7629ca  LocalAgentBenc
 - [x] Commit finale e merge fast-forward della PR #2 verso `main`
 - [x] CI verificata sul branch (`33418463014`), sulla PR (`33418466714`) e su `main` (`33418580601`)
 - [x] Tag `v0.2.0`, push e rimozione branch autorizzati dal progettista nel workflow di chiusura
-- [ ] GitHub release `v0.2.0` da autorizzare, pubblicare e verificare separatamente
+- [x] GitHub release `v0.2.0` autorizzata, pubblicata e verificata il 28 novembre 2026
 
 ## Milestone 3 – Parità sandbox multipiattaforma
 
@@ -320,7 +327,14 @@ a1d7523cecdec3dfe80ddc9b8276c7d6e0073ee208af7f438c36d2b25c7629ca  LocalAgentBenc
 - Test: unit e test negativi per selezione backend, ACL/capability, path assoluti, traversal, symlink/junction/reparse point, registry e rete; processi figli indiretti e sopravvissuti; porte loopback consentite e negate; probe reali Windows e Linux; smoke Pi/Ollama enforced su host Windows e Linux; regressione macOS; CI sui tre OS; verifica che gli stessi criteri di integrità e lo stesso schema report valgano per ogni backend.
 - Documentazione: README e manuali bilingui, quick start dedicati Windows/Linux, `SECURITY_MODEL.md`, `MAP.md`, `AGENTS.md` e piano; prerequisiti, limiti residui e troubleshooting per ogni backend.
 - Release: milestone rilasciabile con GitHub release; artifact o pacchetto installabile e checksum SHA-256 se viene introdotta distribuzione fuori checkout.
-- Stato: **milestone integrata con fast-forward su `main` dopo l'approvazione esplicita del progettista del 2026-08-31. Linux usa `unshare` per un network namespace vuoto, bubblewrap per filesystem/processi e un broker Unix a destinazione Ollama fissa. Windows usa AppContainer senza capability di rete, ACL/DACL sul SID esatto, named pipe nel namespace della sessione e Job Object kill-on-close. Lo smoke Windows reale in `required` è verde nel run `20260901-133810` dopo le correzioni emerse sul runtime Pi/Node/Python, sul broker e sul tool shell; compileall e 53 test locali sono verdi (5 probe non applicabili su Windows). Le CI del branch `33425751027` e `33430691610` e la CI post-merge su `main` `33430803855` restano verdi su macOS, Ubuntu e Windows. La CI di chiusura `33508052302` è verde sui tre sistemi e include la regressione Windows/Node 22 corretta dopo che il run precedente aveva rilevato `spawn EPERM`. I run benchmark Pi/Ollama reali sono stati verificati soltanto su macOS e Windows; lo smoke Linux reale non è stato eseguito, è documentato nel README ed è accettato come limite noto per il tag `v0.3.0`. Le correzioni Windows e commit, merge, tag e push sono stati approvati dal progettista il 2026-09-01; la GitHub release resta separata e non autorizzata.**
+- Stato: **milestone integrata con fast-forward su `main` dopo l'approvazione esplicita del progettista del 2026-08-31. Linux usa `unshare` per un network namespace vuoto, bubblewrap per filesystem/processi e un broker Unix a destinazione Ollama fissa. Windows usa AppContainer senza capability di rete, ACL/DACL sul SID esatto, named pipe nel namespace della sessione e Job Object kill-on-close. Lo smoke Windows reale in `required` è verde nel run `20260901-133810` dopo le correzioni emerse sul runtime Pi/Node/Python, sul broker e sul tool shell; compileall e 53 test locali sono verdi (5 probe non applicabili su Windows). Le CI del branch `33425751027` e `33430691610` e la CI post-merge su `main` `33430803855` restano verdi su macOS, Ubuntu e Windows. La CI di chiusura `33508052302` è verde sui tre sistemi e include la regressione Windows/Node 22 corretta dopo che il run precedente aveva rilevato `spawn EPERM`. I run benchmark Pi/Ollama reali sono stati verificati soltanto su macOS e Windows; lo smoke Linux reale non è stato eseguito, è documentato nel README ed è accettato come limite noto per il tag `v0.3.0`. Le correzioni Windows e commit, merge, tag e push sono stati approvati dal progettista il 2026-09-01.**
+
+- Pubblicazione autorizzata e completata il 28 novembre 2026 dal tag `v0.3.0` sul commit `95d5392f90a318f2f7460e87849f9e6a38db9060`. Gli archivi sorgente allegati e quelli automatici di GitHub sono stati riscaricati e confrontati con i 90 file del tag. I due allegati coincidono con `SHA256SUMS.txt`. Lo smoke dall'archivio estratto ha verificato l'avvio della CLI con `--help`. [Release v0.3.0](https://github.com/gloutchov/LocalAgentBenchmark/releases/tag/v0.3.0)
+
+```text
+6772267674d5f98dd422012019f8ff4e1eaae6296e466272303d240f0ddeaa9f  LocalAgentBenchmark-0.3.0.zip
+5deba9a36a2dd749f9e5923a679c2fa6ce8558712d1720467d3130f8c4ce195d  LocalAgentBenchmark-0.3.0.tar.gz
+```
 
 ### Checklist milestone 3
 
@@ -346,7 +360,7 @@ a1d7523cecdec3dfe80ddc9b8276c7d6e0073ee208af7f438c36d2b25c7629ca  LocalAgentBenc
 - [x] Commit finale, merge fast-forward verso `main` e CI su `main` (`33430803855`)
 - [x] Commit, merge, tag `v0.3.0` e push della chiusura Windows autorizzati (2026-09-01)
 - [x] Vecchio branch `milestone/3-cross-platform-sandbox` eliminato localmente e dal remoto su richiesta esplicita del progettista (2026-09-03)
-- [ ] GitHub release `v0.3.0` da autorizzare, pubblicare e verificare separatamente
+- [x] GitHub release `v0.3.0` autorizzata, pubblicata e verificata il 28 novembre 2026
 
 ## Milestone 4 – Casi personali estensibili
 
