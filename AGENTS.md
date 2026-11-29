@@ -546,6 +546,14 @@ Prima di iniziare lo sviluppo effettivo:
 - Quando un task tocca sicurezza, aggiornare test e `SECURITY_MODEL.md`.
 - Quando un task chiude una milestone, seguire la checklist completa e chiedere avallo prima di merge.
 
+## Skill Codex per la manutenzione
+
+Usare le skill HOME disponibili per la manutenzione del repository. Le sessioni di benchmark seguono lo snapshot delle istruzioni e la policy di esecuzione congelati per il run.
+
+- `$documentazione-progetto` per documenti e manuali. Verificare comandi, opzioni e limiti sui flussi effettivi.
+- `$autorizzazioni-progetto` per consenso, invio di dati a servizi esterni e cancellazioni. Applicare le conferme previste da questo repository.
+- `$github-home` per le verifiche Git comuni. Per questo repository è autorizzato l'indirizzo GitHub noreply di `gloutchov`. Per merge, CI e release seguire le regole di questo file e di `PLAN.md`.
+
 ## Note specifiche per LocalAgent Benchmark
 
 - Il comando di verifica locale è `python3 -m unittest discover -s tests -v`; eseguire anche `python3 -m compileall -q benchmark.py dashboard.py guided_benchmark.py src cases tests` quando cambia codice Python.
