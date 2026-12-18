@@ -1,15 +1,15 @@
 # Piano di sviluppo / Development Plan
 
-Versione in sviluppo / Development version: **0.18.0**. Ultima release / Latest release: **0.17.0**.
+Versione corrente / Current version: **0.18.0**.
 
 ## Piano esecutivo corrente / Current execution plan
 
 **C18** è integrata e verificata. Il checkpoint remoto e la release sorgente `v0.17.0` sono pubblicati.
 
-### M19 – Strata come provider locale / Strata local provider
+### C19 – Strata come provider locale / Strata local provider
 
-- **Stato / Status** — Implementazione e verifiche concluse, in attesa del controllo del progettista / Implementation and verification complete, awaiting owner review.
-- **Branch e versione / Branch and version** — `milestone/19-strata`, `+0.1.0` → `0.18.0`, checkpoint `milestone/C19`.
+- **Stato / Status** — Completata. Il progettista ha approvato `17f5c51be7c46b9931d2d96bf20afb6013afaf3e` il 18 dicembre 2026. / Completed. The owner approved `17f5c51be7c46b9931d2d96bf20afb6013afaf3e` on December 18, 2026.
+- **Branch e versione / Branch and version** — `milestone/19-strata`, `+0.1.0` → `0.18.0`, checkpoint `milestone/C19`, release sorgente / source release `v0.18.0`.
 - **Obiettivo** — Selezionare il modello residente in Strata dalla CLI e dal Percorso Rapido, usando l’endpoint locale mostrato in Serving.
 - **Attività e accettazione** — Verificare catalogo, contesto, streaming, thinking e chiamate agli strumenti tramite Pi. Registrare la gestione manuale del modello. Usare soltanto l’inferenza su loopback con i controlli del runner. Verificare report e dashboard con un run reale su macOS o registrare il blocco specifico.
 - **Test e documenti** — Test sintetici per discovery, controlli e compatibilità di report. Smoke con Strata residente. Aggiornare README, manuali, guide provider e Percorso Rapido, modello di sicurezza, mappa e piano.
@@ -17,6 +17,7 @@ Versione in sviluppo / Development version: **0.18.0**. Ultima release / Latest 
 - **Tests and docs** — Synthetic discovery, control and report compatibility tests, plus a live Strata smoke. Update the bilingual user guides, README, security model and repository map.
 - **Verifiche locali / Local verification** — 280 test totali, 275 superati e 5 skip nativi Windows/Linux, incluse le suite JavaScript di landing e dashboard. `compileall` e tutti i 6 casi validi. Smoke `targeted_patch` con server Strata sintetico, Pi 1.6.0 e Seatbelt `required`. Contratto Pi, thinking `off` e integrità superati. Landing e dashboard verificate in Chromium a larghezza desktop e mobile con sole richieste loopback. / 280 tests total, 275 passed and 5 native Windows/Linux skips, including the landing and dashboard JavaScript suites. Compile and all 6 cases passed. The `targeted_patch` smoke used a synthetic Strata server, Pi 1.6.0 and Seatbelt `required`. Pi contract, thinking `off` and integrity passed. Chromium desktop and mobile checks showed only loopback page requests.
 - **Smoke reale / Live smoke** — Il 18 dicembre 2026 Strata Serving 0.2.34 ha esposto `qwen4-35b-a3b-compact` con 131.072 token di contesto. Pi 1.6.0 e Seatbelt `required` hanno completato `targeted_patch` con 100/100 in 1.012,1 s, con 9 chiamate di funzione, 0 errori e 0 retry. Contratto Pi, thinking `off` e integrità superati. Export schema 5 mostrato in Chromium con sole richieste loopback. Prova reale da CLI su macOS. / On December 18, 2026, Strata Serving 0.2.34 advertised `qwen4-35b-a3b-compact` with a 131,072-token context. Pi 1.6.0 with Seatbelt `required` completed `targeted_patch` with 100/100 in 1,012.1 s, with 9 tool calls, no errors and no retries. Pi contract, thinking `off` and integrity passed. Chromium rendered the schema 5 export with loopback-only requests. The live smoke ran from the CLI on macOS.
+- **Modifiche e limiti / Changes and limits** — Adapter Strata per CLI e Percorso Rapido, gateway locale con verifica del modello residente e del contesto, credenziali protette opzionali, export e dashboard. Il run reale verifica `thinking off` su macOS. Il caricamento resta manuale e `compare` richiede la provenienza dei pesi del modello. / Strata adapter for the CLI and guided launcher, local gateway checking the resident model and context, optional protected credentials, dashboard and export. The live run verifies `thinking off` on macOS. Loading is manual and `compare` requires model weight provenance.
 
 ### M20 – Selezione libera nel Percorso Rapido / Custom selection in the guided launcher
 
