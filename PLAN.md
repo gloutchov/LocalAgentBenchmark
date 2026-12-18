@@ -21,13 +21,14 @@ Versione in sviluppo / Development version: **0.19.0**. Ultima release / Latest 
 
 ### M20 – Selezione libera nel Percorso Rapido / Custom selection in the guided launcher
 
-- **Stato / Status** — In sviluppo / In progress.
+- **Stato / Status** — Implementazione e verifiche locali concluse, in attesa del controllo del progettista / Implementation and local verification complete, awaiting owner review.
 - **Branch e versione / Branch and version** — `milestone/20-guided-custom-selection`, `+0.1.0` → `0.19.0`, checkpoint `milestone/C20`.
 - **Obiettivo** — Scegliere uno o più casi con checkbox. Usare Smoke, Standard e Full come selezioni predefinite, mantenendo disponibile il Torneo.
 - **Attività e accettazione** — Eseguire la stessa selezione su ogni modello idoneo, anche da provider diversi. La sessione personalizzata procede senza promozioni e registra i casi selezionati nel manifesto e nella dashboard. Verificare CLI, tastiera, accessibilità e regressioni nel Torneo.
 - **Documenti** — README, manuali bilingui, guida Percorso Rapido, modello di sicurezza, mappa e piano.
 - **Goal and acceptance** — Select one or more cases using checkboxes, with Smoke, Standard and Full as presets. Run the same selection for every eligible model across providers. Record the cases in the manifest and dashboard. Verify CLI parity, keyboard access and the existing Tournament flow.
 - **Docs** — README, bilingual manuals and guided guide, security model and map.
+- **Verifiche locali / Local verification** — 283 test (278 superati, 5 skip nativi Windows/Linux), incluse le suite JavaScript di dashboard e landing. `compileall` completato e sei casi validi. Smoke da CLI con Pi 1.6.0 e Seatbelt `required` su macOS, con Strata e Colibrì sintetici. Verificati un caso su un provider e due casi su due provider, snapshot e seed comuni, thinking e integrità validi e assenza di promozioni. Tkinter verificato in IT/EN, chiaro/scuro, a 760×720 e 900×720 con preset, Tab, Spazio e scorrimento su 30 casi. Dashboard e landing in Chromium desktop e mobile con sole richieste loopback. / 283 tests (278 passed, 5 Windows/Linux native skips), including the dashboard and landing JavaScript suites. Compile and all six cases passed. CLI smoke with Pi 1.6.0 and Seatbelt `required` on macOS, using synthetic Strata and Colibrì providers. Verified one case on one provider and two cases on two providers, shared snapshot and seed, valid thinking and integrity checks, and no promotions. Tested Tkinter in Italian and English, light and dark, at 760×720 and 900×720, with presets, Tab, Space and scrolling through 30 cases. Chromium desktop and mobile checks showed only loopback requests.
 
 ### M21 – Preliminary 2 con questionario / Preliminary 2 questionnaire
 
