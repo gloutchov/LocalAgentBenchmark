@@ -1,6 +1,6 @@
 # Piano di sviluppo / Development Plan
 
-Versione in sviluppo / Development version: **0.19.0**. Ultima release / Latest release: **0.18.0**.
+Versione corrente / Current version: **0.19.0**.
 
 ## Piano esecutivo corrente / Current execution plan
 
@@ -19,16 +19,17 @@ Versione in sviluppo / Development version: **0.19.0**. Ultima release / Latest 
 - **Smoke reale / Live smoke** — Il 18 dicembre 2026 Strata Serving 0.2.34 ha esposto `qwen4-35b-a3b-compact` con 131.072 token di contesto. Pi 1.6.0 e Seatbelt `required` hanno completato `targeted_patch` con 100/100 in 1.012,1 s, con 9 chiamate di funzione, 0 errori e 0 retry. Contratto Pi, thinking `off` e integrità superati. Export schema 5 mostrato in Chromium con sole richieste loopback. Prova reale da CLI su macOS. / On December 18, 2026, Strata Serving 0.2.34 advertised `qwen4-35b-a3b-compact` with a 131,072-token context. Pi 1.6.0 with Seatbelt `required` completed `targeted_patch` with 100/100 in 1,012.1 s, with 9 tool calls, no errors and no retries. Pi contract, thinking `off` and integrity passed. Chromium rendered the schema 5 export with loopback-only requests. The live smoke ran from the CLI on macOS.
 - **Modifiche e limiti / Changes and limits** — Adapter Strata per CLI e Percorso Rapido, gateway locale con verifica del modello residente e del contesto, credenziali protette opzionali, export e dashboard. Il run reale verifica `thinking off` su macOS. Il caricamento resta manuale e `compare` richiede la provenienza dei pesi del modello. / Strata adapter for the CLI and guided launcher, local gateway checking the resident model and context, optional protected credentials, dashboard and export. The live run verifies `thinking off` on macOS. Loading is manual and `compare` requires model weight provenance.
 
-### M20 – Selezione libera nel Percorso Rapido / Custom selection in the guided launcher
+### C20 – Selezione libera nel Percorso Rapido / Custom selection in the guided launcher
 
-- **Stato / Status** — Implementazione e verifiche locali concluse, in attesa del controllo del progettista / Implementation and local verification complete, awaiting owner review.
-- **Branch e versione / Branch and version** — `milestone/20-guided-custom-selection`, `+0.1.0` → `0.19.0`, checkpoint `milestone/C20`.
+- **Stato / Status** — Completata. Il progettista ha approvato `400c4156c2a391f87e35b7f2f5f813f4478ebb68` il 18 dicembre 2026. / Completed. The owner approved `400c4156c2a391f87e35b7f2f5f813f4478ebb68` on December 18, 2026.
+- **Branch e versione / Branch and version** — `milestone/20-guided-custom-selection`, `+0.1.0` → `0.19.0`, checkpoint `milestone/C20`, release sorgente / source release `v0.19.0`.
 - **Obiettivo** — Scegliere Preliminary, uno o più casi o entrambi con checkbox e brevi descrizioni bilingui. Usare Smoke, Standard e Full come preset dei casi. Il Torneo resta disponibile come modalità predefinita.
 - **Attività e accettazione** — Eseguire la stessa selezione su ogni modello idoneo, anche da provider diversi. La sessione personalizzata procede senza promozioni e registra i casi selezionati nel manifesto e nella dashboard. Verificare CLI, tastiera, accessibilità e regressioni nel Torneo.
 - **Documenti** — README, manuali bilingui, guida Percorso Rapido, modello di sicurezza, mappa e piano.
 - **Goal and acceptance** — Select Preliminary, one or more cases, or both using checkboxes and short bilingual descriptions. Use Smoke, Standard, and Full as case presets. Run the same selection for every eligible model across providers. Record the cases in the manifest and dashboard. Verify CLI parity, keyboard access and the existing Tournament flow.
 - **Docs** — README, bilingual manuals and guided guide, security model and map.
 - **Verifiche locali / Local verification** — 286 test (281 superati, 5 skip nativi Windows/Linux), incluse le suite JavaScript di dashboard e landing. `compileall` completato e sei casi validi. Smoke su macOS con Pi 1.6.0, Seatbelt `required` e provider Strata e Colibrì sintetici. Verificati uno e più casi, Preliminary da solo (22 sonde) e con due casi su due provider (44 sonde e quattro task), snapshot condiviso, thinking e integrità validi e assenza di promozioni. Tkinter verificato in IT/EN, chiaro/scuro, a 760×720 e 900×720 con descrizioni, preset, Tab, Spazio e scorrimento. Dashboard e landing in Chromium desktop e mobile con sole richieste loopback. / 286 tests (281 passed, five Windows/Linux native skips), including the dashboard and landing JavaScript suites. Compile and all six cases passed. macOS smoke used Pi 1.6.0, Seatbelt `required`, and synthetic Strata and Colibrì. Verified one and multiple cases, standalone Preliminary (22 probes), and Preliminary with two cases across two providers (44 probes and four tasks), shared snapshot, valid thinking and integrity checks, and no promotions. Tested Tkinter in Italian and English, light and dark, at 760×720 and 900×720, with descriptions, presets, Tab, Space and scrolling. Chromium desktop and mobile checks showed only loopback requests.
+- **Modifiche e limiti / Changes and limits** — La Selezione libera supporta Preliminary e casi configurati, preset, descrizioni bilingui, un manifesto condiviso e il riepilogo nella dashboard. I controlli obbligatori restano applicati a ogni prova. Gli smoke della nuova selezione su macOS usano risposte dei provider sintetiche con Pi e Seatbelt reali. / Custom selection supports Preliminary and configured cases, presets, bilingual descriptions, a shared manifest, and a dashboard summary. Mandatory controls apply to each test. The macOS smoke tests use synthetic provider responses with live Pi and Seatbelt.
 
 ### M21 – Preliminary 2 con questionario / Preliminary 2 questionnaire
 
