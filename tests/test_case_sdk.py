@@ -79,6 +79,18 @@ class CaseSdkTests(unittest.TestCase):
             },
             set(cases),
         )
+        self.assertTrue(all(case.description and case.description_en for case in cases.values()))
+
+    def test_manifest_description_is_optional_but_requires_both_languages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            case = write_case(Path(directory) / "cases")
+            self.assertEqual("", load_case_manifest(case).description)
+            path = case / "case.json"
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            manifest["description"] = {"it": "Descrizione sintetica"}
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(CaseValidationError, r"description\.en"):
+                load_case_manifest(case)
 
     def test_manifest_rejects_id_mismatch_unknown_field_and_unsafe_path(self):
         mutations = (

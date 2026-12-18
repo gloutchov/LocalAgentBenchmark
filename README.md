@@ -29,9 +29,9 @@ Strata usa il modello già caricato e l'indirizzo HTTP loopback mostrato in Serv
 
 Strata uses the loaded model and the HTTP loopback URL shown in Serving. Select it in the guided launcher or use `python3 benchmark.py --provider strata list`. [Strata setup](QUICK-START_LocalProviders.md#strata-setup)
 
-Nel Percorso Rapido scegli **Torneo** per smoke → standard → full oppure **Selezione libera** per eseguire gli stessi casi su ogni modello selezionato. Le checkbox possono partire da Smoke, Standard o Full. Da CLI usa `session --cases`. [Guida alla selezione libera](QUICK-START_Guided.md#selezione-libera--custom-selection)
+Nel Percorso Rapido scegli **Torneo** per smoke → standard → full oppure **Selezione libera** per eseguire gli stessi casi su ogni modello selezionato. I preset Smoke, Standard e Full impostano i casi. Una spunta dedicata include Preliminary, anche come unica prova. Ogni prova ha una breve descrizione. Da CLI usa `session --cases` e aggiungi `--preliminary` per includerlo. [Guida alla selezione libera](QUICK-START_Guided.md#selezione-libera--custom-selection)
 
-In the guided launcher, choose **Tournament** for smoke → standard → full or **Custom selection** to run the same cases for each selected model. Start from the Smoke, Standard, or Full presets and adjust the checkboxes. Use `session --cases` from the CLI. [Custom selection guide](QUICK-START_Guided.md#selezione-libera--custom-selection)
+In the guided launcher, choose **Tournament** for smoke → standard → full or **Custom selection** to run the same cases for each selected model. Start from the Smoke, Standard, or Full presets and adjust the checkboxes. Preliminary has its own checkbox and can run on its own. Each test has a short description. Use `session --cases` from the CLI and add `--preliminary` to include it. [Custom selection guide](QUICK-START_Guided.md#selezione-libera--custom-selection)
 
 ## Cosa misura / What it measures
 

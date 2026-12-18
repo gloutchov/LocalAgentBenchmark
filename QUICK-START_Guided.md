@@ -85,20 +85,21 @@ In dark mode, the language and theme selectors, selected models, disabled button
 
 ## Selezione libera / Custom selection
 
-1. Scegli i modelli e seleziona **Selezione libera**. Apri **Casi**.
-2. Spunta uno o più casi. **Smoke**, **Standard** e **Full** impostano le checkbox dai profili di `benchmark.json`. Puoi modificare ogni spunta. Usa `Tab` per spostarti e `Spazio` per cambiare la selezione.
-3. Seleziona **Usa la selezione**. Avvia il percorso e controlla i casi e i provider nella conferma. La coda usa gli stessi casi su ogni modello idoneo. La dashboard mostra l’elenco selezionato e gli esiti. Preliminary e le promozioni si applicano al Torneo.
+1. Scegli i modelli e seleziona **Selezione libera**. Apri **Prove**.
+2. Leggi le descrizioni e spunta le prove da eseguire. **Smoke**, **Standard** e **Full** impostano i casi dai profili di `benchmark.json`. La spunta di **Preliminary** è indipendente dai preset. Puoi usarla anche come unica prova. Usa `Tab` per spostarti e `Spazio` per cambiare le spunte.
+3. Seleziona **Usa la selezione**. Avvia il percorso e controlla i casi e i provider nella conferma. La coda usa gli stessi casi su ogni modello idoneo. La dashboard mostra l’elenco selezionato e gli esiti. La sessione esegue Preliminary per primo, quando selezionato. I controlli obbligatori valgono anche per i casi successivi.
 
-1. Choose models and select **Custom selection**. Open **Cases**.
-2. Check one or more cases. **Smoke**, **Standard**, and **Full** set the checkboxes from the profiles in `benchmark.json`. Adjust any checkbox with `Tab` and `Space`.
-3. Choose **Use selection**. Start the session and review cases and providers in the confirmation. The queue runs the same cases on each eligible model. The dashboard lists the selection and outcomes. Preliminary and promotions apply to Tournament.
+1. Choose models and select **Custom selection**. Open **Tests**.
+2. Read the descriptions and check the tests to run. **Smoke**, **Standard**, and **Full** set case checkboxes from the profiles in `benchmark.json`. **Preliminary** has an independent checkbox and can run on its own. Adjust any checkbox with `Tab` and `Space`.
+3. Choose **Use selection**. Start the session and review cases and providers in the confirmation. The queue runs the same cases on each eligible model. The dashboard lists the selection and outcomes. The session runs Preliminary first when selected. Mandatory checks also apply to the following cases.
 
 Lo stesso flusso è disponibile da CLI per uno o più modelli. Sostituisci gli ID di esempio con quelli del tuo catalogo.
 
 The CLI offers the same workflow with one or more models. Replace the example model IDs with your own.
 
 ```sh
-python3 benchmark.py session --model ollama=local-coder --cases targeted_patch thinking_challenge
+python3 benchmark.py session --model ollama=local-coder --profile preliminary
+python3 benchmark.py session --model ollama=local-coder --cases targeted_patch thinking_challenge --preliminary
 python3 benchmark.py session --model ollama=local-coder --model lmstudio=local/coder --cases thinking_challenge --seed 20
 ```
 
@@ -154,9 +155,9 @@ Profiles must remain in the listed order, promotion limits must be descending po
 
 ## Cosa non esegue / What it does not run
 
-Il Torneo usa soltanto smoke, standard, full e l’eventuale Preliminary. La Selezione libera usa i casi confermati. I due flussi applicano gli stessi controlli su preflight, snapshot, sandbox, audit, warmup e scoring. La fixture della finalissima resta soggetta ai controlli degli input tracciati.
+Il Torneo usa soltanto smoke, standard, full e l’eventuale Preliminary. La Selezione libera usa le prove confermate, incluso Preliminary quando selezionato. I due flussi applicano gli stessi controlli su preflight, snapshot, sandbox, audit, warmup e scoring. La fixture della finalissima resta soggetta ai controlli degli input tracciati.
 
-Tournament uses smoke, standard, full and optional Preliminary. Custom selection uses the confirmed cases. Both apply the same preflight, snapshot, sandbox, audit, warmup, and scoring checks. The showcase fixture remains subject to tracked-input checks.
+Tournament uses smoke, standard, full and optional Preliminary. Custom selection uses the confirmed tests, including Preliminary when selected. Both apply the same preflight, snapshot, sandbox, audit, warmup, and scoring checks. The showcase fixture remains subject to tracked-input checks.
 
 ## Risoluzione problemi / Troubleshooting
 

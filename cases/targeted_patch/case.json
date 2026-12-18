@@ -6,6 +6,10 @@
     "it": "Patch mirata con regressioni e documentazione",
     "en": "Targeted patch with regressions and documentation"
   },
+  "description": {
+    "it": "Corregge alcuni problemi in una piccola app e verifica che le altre funzioni continuino a funzionare.",
+    "en": "Fixes bugs in a small app and checks that its other features still work."
+  },
   "category": "implementation",
   "weight": 1.0,
   "paths": {

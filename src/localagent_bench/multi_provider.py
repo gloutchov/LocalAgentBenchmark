@@ -153,14 +153,15 @@ class MultiProviderSession:
     ) -> Path:
         self._check_cancelled()
         case_ids: tuple[str, ...] = ()
+        custom = cases is not None
         if cases is not None:
-            if profile is not None or preliminary is not None:
-                raise GuidedError("invalid_setting", "La selezione casi è un percorso autonomo / Case selection is a standalone run")
-            if (not isinstance(cases, (list, tuple)) or not cases
+            if profile is not None:
+                raise GuidedError("invalid_setting", "La selezione libera richiede --cases / Custom selection requires --cases")
+            if (not isinstance(cases, (list, tuple)) or (not cases and preliminary is not True)
                     or any(not isinstance(case, str) or case not in self.config.cases for case in cases)):
-                raise GuidedError("invalid_cases", "Seleziona almeno un caso configurato / Select at least one configured case")
+                raise GuidedError("invalid_cases", "Seleziona Preliminary o almeno un caso configurato / Select Preliminary or at least one configured case")
             case_ids = tuple(dict.fromkeys(cases))
-        groups = self._groups(selections, minimum_providers=1 if case_ids else 2)
+        groups = self._groups(selections, minimum_providers=1 if custom else 2)
         thinking = thinking if thinking is not None else self.config.defaults.thinking
         sandbox = sandbox if sandbox is not None else self.config.defaults.sandbox
         if thinking not in THINKING_LEVELS or sandbox not in SANDBOX_MODES:
@@ -172,13 +173,14 @@ class MultiProviderSession:
 
         guided = self.guided.guided
         include_preliminary = guided.preliminary if preliminary is None else preliminary
-        if case_ids:
-            profiles = (CUSTOM_PROFILE,)
+        if custom:
+            profiles = (("preliminary",) if preliminary else ()) + ((CUSTOM_PROFILE,) if case_ids else ())
         elif profile:
             profiles = (profile,)
         else:
             profiles = (("preliminary",) if include_preliminary else ()) + guided.profiles
-        if not case_ids and any(not safe_case_id(name) or name not in self.config.profiles for name in profiles):
+        if any(not safe_case_id(name) or name not in self.config.profiles for name in profiles
+               if not (custom and name == CUSTOM_PROFILE)):
             raise GuidedError("invalid_setting", "Profilo non configurato / Profile not configured")
         if "preliminary" in profiles and self.config.preliminary is None:
             raise GuidedError("invalid_setting", "Preliminary non configurato / Preliminary not configured")
@@ -187,14 +189,15 @@ class MultiProviderSession:
         seeds = {name: randomizer.getrandbits(64) for name in profiles}
         if len(profiles) == 1:
             seeds[profiles[0]] = base_seed
-        limits = {} if profile or case_ids else dict(zip(guided.profiles[:2], guided.promotion_limits, strict=True))
+        limits = {} if profile or custom else dict(zip(guided.profiles[:2], guided.promotion_limits, strict=True))
         session = self.guided._session_directory(SESSION_PREFIX)
         self.manifest_path = session / MANIFEST_NAME
         initial_repository = repository_fingerprints(self.config.root, (session,))
         repository = repository_metadata(self.config.root)
         initial_commit = repository["commit"]
         config_hash = fingerprint_tree(self.guided.config_path)
-        snapshot_hash = freeze_session_inputs(self.config, session, profiles, EXECUTION_POLICY, case_ids=case_ids or None)
+        snapshot_hash = freeze_session_inputs(self.config, session, profiles, EXECUTION_POLICY,
+                                               case_ids=case_ids if custom else None)
 
         completed_artifacts: dict[Path, str] = {}
 
@@ -223,7 +226,7 @@ class MultiProviderSession:
         for key in ("ollama_url", "provider_kind", "provider_url", "pi_command"):
             payload["settings"].pop(key)
         payload["settings"]["profiles"] = list(profiles)
-        if case_ids:
+        if custom:
             payload["settings"].update(case_ids=list(case_ids), promotion_limits=[])
 
         def save() -> None:
@@ -279,8 +282,9 @@ class MultiProviderSession:
                             save()
                             break
                     check_inputs()
+                    phase_cases = case_ids if name == CUSTOM_PROFILE else ()
                     command = provider._benchmark_command(name, models, seeds[name], output,
-                                                          thinking=thinking, sandbox=sandbox, case_ids=case_ids)
+                                                          thinking=thinking, sandbox=sandbox, case_ids=phase_cases)
                     command.extend(("--session-input-hash", snapshot_hash))
                     result = self.guided.process_runner.run(
                         command, cwd=self.config.root, cancel_event=self.cancel_event,
@@ -291,7 +295,7 @@ class MultiProviderSession:
                     check_inputs()
                     try:
                         outcome = self._outcome(output, kind, name, models, limits.get(name), result.returncode,
-                                                seeds[name], snapshot_hash, case_ids)
+                                                seeds[name], snapshot_hash, phase_cases)
                     except GuidedError as exc:
                         phase.update(status="excluded", reason=exc.code)
                         save()
@@ -302,7 +306,7 @@ class MultiProviderSession:
                     runs.append(output)
                     payload["dashboard"].update(status="available", run_directories=[_relative(run, self.config.root) for run in runs])
                     phase.update(status="completed", exclusions=not_available + list(outcome.exclusions),
-                                 promoted=list(outcome.promoted))
+                                 promoted=[] if custom else list(outcome.promoted))
                     save()
                     if name == "preliminary" or name in limits:
                         models = list(outcome.promoted)

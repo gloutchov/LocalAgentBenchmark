@@ -38,6 +38,8 @@ class CaseSpec:
     manifest_path: Path | None = None
     manual_rubric_path: Path | None = None
     manual_rubric_max_score: float | None = None
+    description: str = ""
+    description_en: str = ""
 
 
 def safe_case_id(value: str) -> bool:
@@ -136,7 +138,7 @@ def load_case_manifest(case_directory: Path) -> CaseSpec:
         raise CaseValidationError(f"La radice di {manifest_path} deve essere un oggetto")
     _reject_unknown(
         raw,
-        {"$schema", "schema_version", "id", "title", "category", "weight", "paths", "manual_rubric"},
+        {"$schema", "schema_version", "id", "title", "description", "category", "weight", "paths", "manual_rubric"},
         str(manifest_path),
     )
     schema_reference = raw.get("$schema")
@@ -160,6 +162,14 @@ def load_case_manifest(case_directory: Path) -> CaseSpec:
     _reject_unknown(title, {"it", "en"}, "manifest.title")
     title_it = _required_string(title, "it", "manifest.title")
     title_en = _required_string(title, "en", "manifest.title")
+    description_it = description_en = ""
+    if "description" in raw:
+        description = raw["description"]
+        if not isinstance(description, dict):
+            raise CaseValidationError("manifest.description deve essere un oggetto bilingue")
+        _reject_unknown(description, {"it", "en"}, "manifest.description")
+        description_it = _required_string(description, "it", "manifest.description")
+        description_en = _required_string(description, "en", "manifest.description")
     category = _required_string(raw, "category", "manifest", max_length=64)
 
     weight = raw.get("weight")
@@ -221,6 +231,8 @@ def load_case_manifest(case_directory: Path) -> CaseSpec:
         manifest_path=manifest_path,
         manual_rubric_path=rubric_path,
         manual_rubric_max_score=rubric_max_score,
+        description=description_it,
+        description_en=description_en,
     )
 
 

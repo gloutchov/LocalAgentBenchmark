@@ -18,6 +18,7 @@ from localagent_bench.guided import GuidedCancelled, GuidedError, GuidedOrchestr
 from localagent_bench.guided_process import ProcessResult
 from localagent_bench.integrity import InputIntegrityError, fingerprint_tree
 from localagent_bench.multi_provider import ModelSelection, MultiProviderSession
+from localagent_bench.preliminary import PRELIMINARY_POLICY
 from localagent_bench.runner import EXECUTION_POLICY
 from localagent_bench.session_dashboard import load_session_dashboard
 from localagent_bench.session_inputs import (
@@ -29,11 +30,12 @@ from localagent_bench.session_inputs import (
 
 
 class SessionProcess:
-    def __init__(self, *, missing=None, timeout=None, mutate=False, cancel=False):
+    def __init__(self, *, missing=None, timeout=None, mutate=False, cancel=False, preliminary_excluded=False):
         self.missing = missing
         self.timeout = timeout
         self.mutate = mutate
         self.cancel = cancel
+        self.preliminary_excluded = preliminary_excluded
         self.calls = []
         self.case_batches = []
 
@@ -50,7 +52,9 @@ class SessionProcess:
         case_ids = tuple(item.removeprefix("--cases=") for item in command if item.startswith("--cases="))
         self.case_batches.append(case_ids)
         cases = [config.cases[case] for case in case_ids or config.profiles[profile]]
-        context, _, _ = session_context(config, output, digest, cases, (), EXECUTION_POLICY)
+        extra = (config.preliminary.suite,) if profile == "preliminary" else ()
+        policy = EXECUTION_POLICY + (PRELIMINARY_POLICY if extra else "")
+        context, _, _ = session_context(config, output, digest, cases, extra, policy)
         if self.cancel:
             return ProcessResult(-15, True, ())
         if self.mutate:
@@ -66,12 +70,22 @@ class SessionProcess:
                    session={"id": output.parent.name, "input_sha256": digest})
         if case_ids:
             run.update(cases=list(case_ids), repetitions=1)
+        if profile == "preliminary":
+            probe = {"id": "synthetic", "repetition": 1}
+            run.update(cases=[], preliminary={"probe_order": [probe],
+                                               "observations": [{**probe, "model": model} for model in models]})
+            if self.preliminary_excluded:
+                run["thinking_control"].update(status="failed", disqualified_models=models)
         run_path.write_text(json.dumps(run), encoding="utf-8")
         report_path = output / "report.json"
         report = json.loads(report_path.read_text())
         report["schema_version"] = 4
         if case_ids:
             report["results"] = [{**row, "case_id": case} for row in report["results"] for case in case_ids]
+        if profile == "preliminary":
+            report.update(leaderboard=[], results=[], preliminary=[])
+            if self.preliminary_excluded:
+                report["integrity"].update(status="violations_detected", disqualified_models=models)
         if failed:
             report["results"][0]["status"] = "timeout"
         report_path.write_text(json.dumps(report), encoding="utf-8")
@@ -159,6 +173,36 @@ class MultiProviderTests(unittest.TestCase):
         with self.assertRaisesRegex(DashboardAppError, "Case selection mismatch"):
             load_session_dashboard(path, root=self.root, results=self.root / "results")
 
+    def test_custom_preliminary_alone_and_with_cases(self):
+        selected = [ModelSelection("ollama", "same")]
+        for cases in ([], ["targeted_patch"]):
+            with self.subTest(cases=cases):
+                process = SessionProcess()
+                session = self.orchestrator(process)
+                path = session.run(selected, sandbox="audit", preliminary=True, cases=cases, open_dashboard=False)
+                payload = json.loads(path.read_text())
+                self.assertEqual("completed", payload["status"])
+                self.assertEqual(["preliminary"] + (["custom"] if cases else []), payload["settings"]["profiles"])
+                self.assertEqual([()] + ([tuple(cases)] if cases else []), process.case_batches)
+                self.assertTrue(all(not phase["promoted"] for phase in payload["phases"]))
+                self.assertEqual(1, len({snapshot for _, _, snapshot in process.calls}))
+                dataset, public = load_session_dashboard(path, root=self.root, results=self.root / "results")
+                self.assertTrue(public["preliminary"])
+                self.assertEqual(cases, public["case_ids"])
+                self.assertEqual([], dataset["funnel"])
+
+    def test_custom_preliminary_exclusion_still_gates_selected_cases(self):
+        process = SessionProcess(preliminary_excluded=True)
+        path = self.orchestrator(process).run(
+            [ModelSelection("ollama", "same")], sandbox="audit", preliminary=True,
+            cases=["targeted_patch"], open_dashboard=False,
+        )
+        self.assertEqual([()], process.case_batches)
+        self.assertEqual("partial", json.loads(path.read_text())["status"])
+        _, public = load_session_dashboard(path, root=self.root, results=self.root / "results")
+        self.assertEqual(["targeted_patch"], public["case_ids"])
+        self.assertEqual("integrity", public["phases"][0]["reason"])
+
     def test_custom_rejects_empty_unknown_and_incomplete_selection(self):
         class IncompleteProcess(SessionProcess):
             def run(self, command, **settings):
@@ -190,6 +234,13 @@ class MultiProviderTests(unittest.TestCase):
                            "--cases", "thinking_challenge", "--cases=targeted_patch", "--sandbox", "audit", "--no-open"])
         self.assertEqual(0, status)
         self.assertEqual([("thinking_challenge", "targeted_patch")], process.case_batches)
+        process = SessionProcess()
+        session = self.orchestrator(process)
+        with patch("localagent_bench.cli.MultiProviderSession", return_value=session), redirect_stdout(StringIO()):
+            status = main(["--config", str(self.path), "session", "--model", "ollama=same",
+                           "--profile", "preliminary", "--sandbox", "audit", "--no-open"])
+        self.assertEqual(0, status)
+        self.assertEqual([()], process.case_batches)
 
     def test_completed_session_starts_one_dashboard_for_the_manifest(self):
         session = self.orchestrator(SessionProcess())

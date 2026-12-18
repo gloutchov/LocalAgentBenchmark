@@ -150,9 +150,9 @@ def _print_doctor(payload: dict) -> None:
 
 
 def _run_session(config, args: argparse.Namespace) -> int:
-    if args.provider or ((args.profile or args.cases) and args.preliminary is not None):
-        raise ConfigError("session usa --model PROVIDER=MODEL; --preliminary vale per il funnel / "
-                          "session uses --model PROVIDER=MODEL; --preliminary applies to the funnel")
+    if args.provider or (args.profile and args.preliminary is not None):
+        raise ConfigError("session usa --model PROVIDER=MODEL; combina --preliminary con --cases o con il torneo / "
+                          "session uses --model PROVIDER=MODEL; combine --preliminary with --cases or the tournament")
     session = MultiProviderSession(GuidedOrchestrator(config, args.config))
     accepting_input = threading.Event()
     interactive = sys.stdin.isatty()
@@ -186,11 +186,13 @@ def _run_session(config, args: argparse.Namespace) -> int:
         elif kind in {"model_check", "model_wait_done"}:
             accepting_input.clear()
 
+    standalone_preliminary = args.profile == "preliminary"
     manifest = session.run(
         [ModelSelection.parse(value) for value in args.model],
-        thinking=args.thinking, sandbox=args.sandbox, preliminary=args.preliminary,
-        profile=args.profile, seed=args.seed, open_dashboard=not args.no_open,
-        callback=progress, wait_for_manual=interactive, cases=args.cases,
+        thinking=args.thinking, sandbox=args.sandbox,
+        preliminary=True if standalone_preliminary else args.preliminary,
+        profile=None if standalone_preliminary else args.profile, seed=args.seed, open_dashboard=not args.no_open,
+        callback=progress, wait_for_manual=interactive, cases=() if standalone_preliminary else args.cases,
     )
     print(f"Sessione / Session: {manifest}")
     return 1 if json.loads(manifest.read_text(encoding="utf-8"))["status"] == "partial" else 0

@@ -6,6 +6,10 @@
     "it": "Configurazione validata e preferenze lingua/tema",
     "en": "Validated configuration and language/theme preferences"
   },
+  "description": {
+    "it": "Aggiunge impostazioni per lingua, tema e salvataggio automatico, con controlli per i valori non validi.",
+    "en": "Adds language, theme, and autosave settings and checks for invalid values."
+  },
   "category": "architecture",
   "weight": 1.0,
   "paths": {

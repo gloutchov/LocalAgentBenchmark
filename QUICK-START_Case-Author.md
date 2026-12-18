@@ -30,7 +30,7 @@ cases/api_contract/
 └── manual-rubric.md   # opzionale; valutazione umana separata
 ```
 
-Il manifesto segue [`schemas/case.schema.json`](schemas/case.schema.json) ed è limitato a 64 KiB. I path devono essere relativi, usare `/`, restare nella directory del caso e non attraversare symlink. L'ID deve coincidere con il nome della directory. Il peso deve essere finito, maggiore di zero e non superiore a 100.
+Il manifesto segue [`schemas/case.schema.json`](schemas/case.schema.json) ed è limitato a 64 KiB. I path devono essere relativi, usare `/`, restare nella directory del caso e non attraversare symlink. L'ID deve coincidere con il nome della directory. Il peso deve essere finito, maggiore di zero e non superiore a 100. Il campo facoltativo `description` contiene `it` ed `en`, ciascuno fino a 200 caratteri. Usalo per spiegare in una frase la prova accanto alla checkbox della Selezione libera.
 
 Sostituire il prompt e la fixture di esempio con materiali completamente sintetici. Il prompt deve contenere tutto ciò che serve: durante il benchmark sono vietati rete, repository esterni e directory temporanee di sistema.
 
@@ -122,7 +122,7 @@ cases/api_contract/
 └── manual-rubric.md   # optional, separate human assessment
 ```
 
-The manifest follows [`schemas/case.schema.json`](schemas/case.schema.json) and is limited to 64 KiB. Paths must be relative, use `/`, remain inside the case directory, and not traverse symlinks. The ID must match the directory name. Weight must be finite, greater than zero, and no greater than 100.
+The manifest follows [`schemas/case.schema.json`](schemas/case.schema.json) and is limited to 64 KiB. Paths must be relative, use `/`, remain inside the case directory, and not traverse symlinks. The ID must match the directory name. Weight must be finite, greater than zero, and no greater than 100. The optional `description` field contains `it` and `en` entries of up to 200 characters each. Use it for a one-sentence explanation next to the Custom selection checkbox.
 
 Replace the example prompt and fixture with entirely synthetic material. The prompt must be self-contained: benchmark tasks cannot use the network, external repositories, or system temporary directories.
 

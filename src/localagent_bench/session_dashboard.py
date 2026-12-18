@@ -58,16 +58,23 @@ def load_session_dashboard(path: Path, *, root: Path, results: Path) -> tuple[di
     settings = manifest.get("settings")
     if isinstance(settings, dict) and "case_ids" in settings:
         cases = settings["case_ids"]
-        if (settings.get("profiles") != [CUSTOM_PROFILE] or not isinstance(cases, list) or not cases
+        profiles = settings.get("profiles")
+        preliminary = isinstance(profiles, list) and "preliminary" in profiles
+        expected = (["preliminary"] if preliminary else []) + ([CUSTOM_PROFILE] if cases else [])
+        if (not isinstance(cases, list) or not expected or profiles != expected
                 or any(not isinstance(case, str) or not safe_case_id(case) for case in cases)
-                or len(cases) != len(set(cases)) or any(run["profile"] != CUSTOM_PROFILE for run in dataset["runs"])):
+                or len(cases) != len(set(cases)) or any(run["profile"] not in expected for run in dataset["runs"])):
             raise DashboardAppError("Selezione casi non valida / Invalid case selection")
         try:
-            if any(_read_object(run / "run.json", root=root).get("cases") != cases for run in runs):
-                raise DashboardAppError("Selezione casi incoerente / Case selection mismatch")
+            for run in runs:
+                recorded = _read_object(run / "run.json", root=root)
+                expected_cases = [] if recorded.get("profile") == "preliminary" else cases
+                if recorded.get("cases") != expected_cases:
+                    raise DashboardAppError("Selezione casi incoerente / Case selection mismatch")
         except GuidedError as exc:
             raise DashboardAppError("Run di sessione non valido / Invalid session run") from exc
         public["case_ids"] = cases
+        public["preliminary"] = preliminary
     return dataset, public
 
 

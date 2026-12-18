@@ -7,7 +7,8 @@ from textwrap import fill
 from .config import BenchmarkConfig
 
 
-def choose_cases(root, config: BenchmarkConfig, selected: tuple[str, ...], *, language: str, text, palette) -> tuple[str, ...] | None:
+def choose_cases(root, config: BenchmarkConfig, selected: tuple[str, ...], *, preliminary: bool,
+                 language: str, text, palette) -> tuple[tuple[str, ...], bool] | None:
     import tkinter as tk
     from tkinter import ttk
 
@@ -27,6 +28,8 @@ def choose_cases(root, config: BenchmarkConfig, selected: tuple[str, ...], *, la
     ttk.Label(preset_bar, text=text("case_presets")).pack(side="left", padx=(0, 8))
     selected_set = set(selected)
     variables = {case_id: tk.BooleanVar(window, value=case_id in selected_set) for case_id in config.cases}
+    available = config.preliminary is not None and "preliminary" in config.profiles
+    selected_preliminary = tk.BooleanVar(window, value=available and preliminary)
     selection_count = tk.StringVar(window)
     result = None
 
@@ -34,7 +37,7 @@ def choose_cases(root, config: BenchmarkConfig, selected: tuple[str, ...], *, la
         return tuple(case_id for case_id, flag in variables.items() if flag.get())
 
     def update_selection() -> None:
-        count = len(chosen())
+        count = len(chosen()) + selected_preliminary.get()
         selection_count.set(text("case_count", count=count))
         accept.configure(state="normal" if count else "disabled")
 
@@ -43,6 +46,10 @@ def choose_cases(root, config: BenchmarkConfig, selected: tuple[str, ...], *, la
         for case_id, flag in variables.items():
             flag.set(case_id in enabled)
         update_selection()
+
+    def clear_selection() -> None:
+        selected_preliminary.set(False)
+        apply_preset(())
 
     for profile in config.guided.profiles:
         ttk.Button(preset_bar, text=profile.title(),
@@ -56,7 +63,14 @@ def choose_cases(root, config: BenchmarkConfig, selected: tuple[str, ...], *, la
     content = ttk.Frame(canvas, padding=(1, 5))
     content_id = canvas.create_window((0, 0), window=content, anchor="nw")
     content.bind("<Configure>", lambda _event: canvas.configure(scrollregion=canvas.bbox("all")))
-    canvas.bind("<Configure>", lambda event: canvas.itemconfigure(content_id, width=event.width))
+    descriptions = []
+
+    def resize_content(event) -> None:
+        canvas.itemconfigure(content_id, width=event.width)
+        for description in descriptions:
+            description.configure(wraplength=max(1, event.width - 30))
+
+    canvas.bind("<Configure>", resize_content)
 
     def reveal_checkbox(event) -> None:
         height = canvas.winfo_height()
@@ -64,8 +78,9 @@ def choose_cases(root, config: BenchmarkConfig, selected: tuple[str, ...], *, la
         if full <= height:
             return
         offset = canvas.canvasy(0)
-        top = event.widget.winfo_y()
-        bottom = top + event.widget.winfo_height()
+        row = event.widget.master
+        top = row.winfo_y()
+        bottom = top + row.winfo_height()
         if top < offset:
             canvas.yview_moveto(top / full)
         elif bottom > offset + height:
@@ -81,28 +96,39 @@ def choose_cases(root, config: BenchmarkConfig, selected: tuple[str, ...], *, la
     for pattern in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
         window.bind(pattern, scroll)
 
-    first_checkbox = None
+    def add_option(title, description, flag):
+        row = ttk.Frame(content, padding=(0, 3))
+        row.pack(fill="x")
+        checkbox = ttk.Checkbutton(row, text=fill(title, width=48), variable=flag,
+                                   command=update_selection, takefocus=True)
+        checkbox.pack(anchor="w", fill="x")
+        checkbox.bind("<FocusIn>", reveal_checkbox)
+        if description:
+            label = ttk.Label(row, text=description, style="Note.TLabel", justify="left", wraplength=480)
+            label.pack(anchor="w", fill="x", padx=(24, 0), pady=(2, 0))
+            descriptions.append(label)
+        return checkbox
+
+    first_checkbox = add_option("Preliminary", text("case_preliminary_description"), selected_preliminary) if available else None
     for case_id, flag in variables.items():
         case = config.cases[case_id]
         title = case.title_en if language == "en" and case.title_en else case.title
-        checkbox = ttk.Checkbutton(content, text=fill(f"{title} ({case_id})", width=48),
-                                   variable=flag, command=update_selection, takefocus=True)
-        checkbox.pack(anchor="w", fill="x", pady=4)
-        checkbox.bind("<FocusIn>", reveal_checkbox)
+        description = case.description_en if language == "en" else case.description
+        checkbox = add_option(f"{title} ({case_id})", description, flag)
         if first_checkbox is None:
             first_checkbox = checkbox
 
     def save() -> None:
         nonlocal result
         current = chosen()
-        if current:
-            result = current
+        if current or selected_preliminary.get():
+            result = current, selected_preliminary.get()
             window.destroy()
 
     footer = ttk.Frame(outer)
     footer.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(10, 0))
     ttk.Label(footer, textvariable=selection_count).pack(side="left")
-    ttk.Button(footer, text=text("case_clear"), command=lambda: apply_preset(())).pack(side="left", padx=8)
+    ttk.Button(footer, text=text("case_clear"), command=clear_selection).pack(side="left", padx=8)
     accept = ttk.Button(footer, text=text("case_apply"), command=save)
     accept.pack(side="right")
     ttk.Button(footer, text=text("cancel"), command=window.destroy).pack(side="right", padx=(0, 6))

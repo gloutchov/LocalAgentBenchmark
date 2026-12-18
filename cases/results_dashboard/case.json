@@ -6,6 +6,10 @@
     "it": "Finalissima dashboard interattiva dei risultati",
     "en": "Interactive results dashboard final"
   },
+  "description": {
+    "it": "Costruisce una dashboard offline per consultare e confrontare risultati di benchmark già raccolti.",
+    "en": "Builds an offline dashboard to explore and compare existing benchmark results."
+  },
   "category": "showcase",
   "weight": 1.0,
   "paths": {

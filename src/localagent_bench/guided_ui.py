@@ -61,14 +61,15 @@ TEXT = {
         "run_mode": "Modalità",
         "tournament_mode": "Torneo",
         "custom_mode": "Selezione libera",
-        "case_picker": "Scegli i casi",
-        "case_button": "Casi ({count})…",
+        "case_picker": "Scegli le prove",
+        "case_button": "Prove ({count})…",
         "case_presets": "Selezioni rapide",
-        "case_count": "Casi selezionati {count}",
+        "case_count": "Prove selezionate {count}",
+        "case_preliminary_description": "Misura la rapidità di risposta e quanto bene il modello usa le informazioni fornite.",
         "case_clear": "Deseleziona",
         "case_apply": "Usa la selezione",
-        "choose_cases": "Seleziona almeno un caso.",
-        "confirm_custom": "Eseguire {count} casi su {models} modelli ({providers})?\n\n{cases}",
+        "choose_cases": "Seleziona Preliminary o almeno un caso.",
+        "confirm_custom": "Avviare la selezione libera?\n\nProve selezionate {count} · Modelli {models} ({providers})\n{cases}",
         "case_more": "e altri {count}",
         "custom_settings_line": "Thinking {thinking} · sandbox {sandbox} · timeout {timeout}s · warmup {warmup}",
         "language": "Lingua",
@@ -147,14 +148,15 @@ TEXT = {
         "run_mode": "Mode",
         "tournament_mode": "Tournament",
         "custom_mode": "Custom selection",
-        "case_picker": "Choose cases",
-        "case_button": "Cases ({count})…",
+        "case_picker": "Choose tests",
+        "case_button": "Tests ({count})…",
         "case_presets": "Presets",
-        "case_count": "Selected cases {count}",
+        "case_count": "Selected tests {count}",
+        "case_preliminary_description": "Measures response speed and how well the model uses the information it is given.",
         "case_clear": "Clear selection",
         "case_apply": "Use selection",
-        "choose_cases": "Select at least one case.",
-        "confirm_custom": "Run {count} cases on {models} models ({providers})?\n\n{cases}",
+        "choose_cases": "Select Preliminary or at least one case.",
+        "confirm_custom": "Start the custom selection?\n\nSelected tests {count} · Models {models} ({providers})\n{cases}",
         "case_more": "and {count} more",
         "custom_settings_line": "Thinking {thinking} · sandbox {sandbox} · timeout {timeout}s · warmup {warmup}",
         "language": "Language",
@@ -484,6 +486,7 @@ class GuidedWindow:
         self.theme_choice = tk.StringVar(value=preferences.get("theme", "auto"))
         self.mode_choice = tk.StringVar(value="tournament")
         self.selected_case_ids = self.config.profiles["smoke"]
+        self.custom_preliminary = False
         self.preliminary_enabled = tk.BooleanVar(value=self.orchestrator.guided.preliminary)
         self.phase_total = 4 if self.preliminary_enabled.get() else 3
         self.thinking_enabled = tk.BooleanVar(value=self.config.defaults.thinking != "off")
@@ -852,16 +855,18 @@ class GuidedWindow:
 
     def _pick_cases(self) -> None:
         selected = choose_cases(self.root, self.config, self.selected_case_ids,
-                                language=self.language, text=self.text, palette=THEME_PALETTES[self.theme])
+                                preliminary=self.custom_preliminary, language=self.language, text=self.text,
+                                palette=THEME_PALETTES[self.theme])
         if selected is not None:
-            self.selected_case_ids = selected
+            self.selected_case_ids, self.custom_preliminary = selected
             self._render_settings()
 
     def _render_settings(self) -> None:
         custom = self.mode_choice.get() == CUSTOM_PROFILE
         if custom:
             self.preliminary_toggle.pack_forget()
-            self.case_picker.configure(text=self.text("case_button", count=len(self.selected_case_ids)))
+            count = len(self.selected_case_ids) + self.custom_preliminary
+            self.case_picker.configure(text=self.text("case_button", count=count))
             self.case_picker.pack(side="left")
         else:
             self.case_picker.pack_forget()
@@ -992,13 +997,14 @@ class GuidedWindow:
         custom = self.mode_choice.get() == CUSTOM_PROFILE
         case_ids = self.selected_case_ids if custom else None
         if custom:
-            if not case_ids:
+            selected_tests = (("Preliminary",) if self.custom_preliminary else ()) + case_ids
+            if not selected_tests:
                 messagebox.showwarning(self.text("confirm_title"), self.text("choose_cases"), parent=self.root)
                 return
-            case_summary = ", ".join(case_ids[:8])
-            if len(case_ids) > 8:
-                case_summary += " " + self.text("case_more", count=len(case_ids) - 8)
-            confirmation = self.text("confirm_custom", count=len(case_ids), models=len(models),
+            case_summary = ", ".join(selected_tests[:8])
+            if len(selected_tests) > 8:
+                case_summary += " " + self.text("case_more", count=len(selected_tests) - 8)
+            confirmation = self.text("confirm_custom", count=len(selected_tests), models=len(models),
                                      providers=", ".join(PROVIDER_NAMES[kind] for kind in kinds), cases=case_summary)
             orchestrator = MultiProviderSession(self.orchestrator)
         elif len(kinds) > 1:
@@ -1022,8 +1028,8 @@ class GuidedWindow:
         thinking_mode = "medium" if self.thinking_enabled.get() else "off"
         sandbox_mode = "required" if self.sandbox_enabled.get() else "audit"
 
-        include_preliminary = None if custom else self.preliminary_enabled.get()
-        self.phase_total = 1 if custom else 4 if include_preliminary else 3
+        include_preliminary = self.custom_preliminary if custom else self.preliminary_enabled.get()
+        self.phase_total = (int(bool(case_ids)) + int(include_preliminary)) if custom else (4 if include_preliminary else 3)
         self.progress.configure(maximum=self.phase_total)
 
         def work() -> None:

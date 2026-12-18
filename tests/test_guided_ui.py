@@ -166,11 +166,21 @@ class GuidedUiTests(unittest.TestCase):
             run_multi.reset_mock()
             window.mode_choice.get.return_value = "custom"
             window.selected_case_ids = ("thinking_challenge",)
+            window.custom_preliminary = True
             window.start()
             run_multi.assert_called_once_with(
                 [ModelSelection("unsloth", "shared:model")], cases=("thinking_challenge",),
-                thinking="off", sandbox="required", preliminary=None, callback=window.events.put,
+                thinking="off", sandbox="required", preliminary=True, callback=window.events.put,
             )
+            self.assertEqual(2, window.phase_total)
+            run_multi.reset_mock()
+            window.selected_case_ids = ()
+            window.start()
+            run_multi.assert_called_once_with(
+                [ModelSelection("unsloth", "shared:model")], cases=(), thinking="off",
+                sandbox="required", preliminary=True, callback=window.events.put,
+            )
+            self.assertEqual(1, window.phase_total)
         window.orchestrators["ollama"].run.assert_not_called()
         window.orchestrators["unsloth"].run.assert_called_once_with(
             ["shared:model"], window.discoveries["unsloth"], thinking="off", sandbox="required",

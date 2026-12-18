@@ -6,6 +6,10 @@
     "it": "Hardening filesystem, scritture atomiche e redazione segreti",
     "en": "Filesystem hardening, atomic writes, and secret redaction"
   },
+  "description": {
+    "it": "Rende più sicuri l’accesso ai file e i messaggi di un’app, proteggendo la cartella di lavoro e i dati riservati.",
+    "en": "Secures an app’s file access and messages to protect its workspace and sensitive data."
+  },
   "category": "security",
   "weight": 1.25,
   "paths": {

@@ -74,9 +74,9 @@ La dashboard su loopback legge un manifesto esplicito confinato alla propria dir
 
 ### Selezione libera / Custom selection
 
-La sessione accetta soltanto gli ID dei casi configurati. Verifica gli input tracciati selezionati prima di creare lo snapshot comune e passa gli ID ai processi come argomenti strutturati. Il runner verifica nuovamente origine e hash. Il riepilogo della dashboard convalida gli ID confrontandoli con i run disponibili e trasmette solo ID, profilo ed esiti autorizzati. Prompt, fixture e risposte raw restano negli artefatti locali. L’export `dashboard-data` continua a ricavare le task dai soli `run.json` e `report.json` supportati.
+La sessione accetta soltanto gli ID dei casi configurati e l’eventuale suite Preliminary prevista dalla configurazione. Verifica gli input tracciati selezionati prima di creare lo snapshot comune e passa gli ID ai processi come argomenti strutturati. Il runner verifica nuovamente origine e hash. Il riepilogo della dashboard convalida gli ID confrontandoli con i run disponibili e trasmette solo ID, profilo ed esiti autorizzati. Prompt, fixture e risposte raw restano negli artefatti locali. L’export `dashboard-data` continua a ricavare le task dai soli `run.json` e `report.json` supportati.
 
-The session accepts configured case IDs and verifies the selected tracked inputs before creating a shared snapshot. It passes IDs as structured subprocess arguments. The runner rechecks origin and hashes. The dashboard session summary checks the IDs against the available runs and serves only approved IDs, profile, and outcomes. Prompts, fixtures, and raw responses remain in local artifacts. The `dashboard-data` export still reads only supported `run.json` and `report.json` artifacts.
+The session accepts configured case IDs and the optional configured Preliminary suite. It verifies the selected tracked inputs before creating a shared snapshot. It passes IDs as structured subprocess arguments. The runner rechecks origin and hashes. The dashboard session summary checks the IDs against the available runs and serves only approved IDs, profile, and outcomes. Prompts, fixtures, and raw responses remain in local artifacts. The `dashboard-data` export still reads only supported `run.json` and `report.json` artifacts.
 
 ### Colibrì: gateway e provenienza / gateway and provenance
 
