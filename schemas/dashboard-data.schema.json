@@ -270,7 +270,7 @@
       "additionalProperties": false,
       "required": ["id", "profile", "benchmark_version", "started_at", "finished_at", "provenance", "sandbox", "integrity", "participants", "leaderboard", "tasks"],
       "properties": {
-        "provider": {"enum": [null, "ollama", "lmstudio", "llama_cpp", "unsloth", "colibri"]},
+        "provider": {"enum": [null, "ollama", "lmstudio", "llama_cpp", "unsloth", "colibri", "strata"]},
         "session_id": {"type": ["string", "null"], "pattern": "^guided-multi-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$"},
         "load_seconds": {"type": ["number", "null"], "minimum": 0},
         "id": {"type": "string", "minLength": 1, "maxLength": 120},

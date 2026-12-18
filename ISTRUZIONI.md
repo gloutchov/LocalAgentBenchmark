@@ -1,10 +1,10 @@
 # Manuale utente – LocalAgent Benchmark
 
-Versione **0.17.0**. Il percorso rapido e il comando `session` accodano modelli di provider diversi. Vedere la [configurazione di Colibrì](QUICK-START_LocalProviders.md#colibrì) e la [guida al confronto con Unsloth](QUICK-START_Colibri-Unsloth.md).
+Versione **0.18.0**. Il percorso rapido e il comando `session` accodano modelli di provider diversi. Vedere la [configurazione di Colibrì](QUICK-START_LocalProviders.md#colibrì) e la [guida al confronto con Unsloth](QUICK-START_Colibri-Unsloth.md).
 
 ## 1. Scopo
 
-LocalAgent Benchmark confronta modelli locali Ollama, LM Studio, llama.cpp, Unsloth o Colibrì quando lavorano come coding agent attraverso Pi. Ogni modello riceve input copiati dallo stesso snapshot congelato di `AGENTS.md`, manifesto, prompt e fixture Git. Il risultato viene misurato con controlli automatici e conservato per revisione manuale. La configurazione dei provider alternativi è descritta in [QUICK-START_LocalProviders.md](QUICK-START_LocalProviders.md).
+LocalAgent Benchmark confronta modelli locali Ollama, LM Studio, llama.cpp, Unsloth, Colibrì o Strata quando lavorano come coding agent attraverso Pi. Ogni modello riceve input copiati dallo stesso snapshot congelato di `AGENTS.md`, manifesto, prompt e fixture Git. Il risultato viene misurato con controlli automatici e conservato per revisione manuale. La configurazione dei provider alternativi è descritta in [QUICK-START_LocalProviders.md](QUICK-START_LocalProviders.md).
 
 Ogni provider usa un adattatore interno dedicato, selezionato da `provider.kind` in `benchmark.json`. Comandi, configurazione e formato dei risultati restano uguali; Pi rimane l'agente utilizzato per le task.
 
@@ -213,15 +213,17 @@ Per manutenerla, aggiornare insieme i testi italiano/inglese in `site/js/i18n.js
 
 ## 5. Configurazione
 
-La GUI indica il provider nella tabella modelli. L'avvio standard controlla gli endpoint locali dei cinque provider. Per cambiare porta usa `provider` o `additional_providers`. Il percorso accetta modelli di provider diversi nella stessa sessione. Da CLI usa `session --model PROVIDER=MODELLO` per ciascuna selezione. [Sessione multiprovider](QUICK-START_Guided.md#sessione-multiprovider--multi-provider-session). Da CLI, `python3 benchmark.py --provider unsloth list` seleziona Unsloth. Omettendo l’argomento si usa `provider`.
+La GUI indica il provider nella tabella modelli. L'avvio standard controlla gli endpoint locali dei sei provider. Per cambiare porta usa `provider` o `additional_providers`. Il percorso accetta modelli di provider diversi nella stessa sessione. Da CLI usa `session --model PROVIDER=MODELLO` per ciascuna selezione. [Sessione multiprovider](QUICK-START_Guided.md#sessione-multiprovider--multi-provider-session). Da CLI, `python3 benchmark.py --provider unsloth list` seleziona Unsloth. Omettendo l’argomento si usa `provider`.
 
-`benchmark.json` contiene tutti i parametri modificabili:
+Per Strata, carica il modello nell’app e copia l’indirizzo in **Serving**. Il provider accetta la base HTTP loopback con `/v1`. Esegui `python3 benchmark.py --provider strata list` per verificare il catalogo. [Configurazione Strata](QUICK-START_LocalProviders.md#strata)
 
-- `provider.kind` (`ollama`, `lmstudio`, `llama_cpp`, `unsloth`, `colibri`) e `provider.url`: runtime e endpoint HTTP su loopback; la vecchia sezione `ollama.url` resta leggibile;
+`benchmark.json` contiene i parametri modificabili.
+
+- `provider.kind` (`ollama`, `lmstudio`, `llama_cpp`, `unsloth`, `colibri`, `strata`) e `provider.url`: runtime e endpoint HTTP su loopback; la vecchia sezione `ollama.url` resta leggibile;
 - `provider.runtime_version` e `provider.model_files`: versione dichiarata e path GGUF opzionali per il singolo run, obbligatori per aggregare run dei provider alternativi;
-- `provider.credential_ref`: solo per Unsloth, riferimento non segreto a una chiave protetta, per esempio `unsloth-local`;
+- `provider.credential_ref`: riferimento non segreto a una chiave protetta per Unsloth, Colibrì o Strata, per esempio `unsloth-local`;
 - `provider.backend_version`: versione backend Unsloth dichiarata dall'utente, necessaria insieme a runtime e digest GGUF per `compare`;
-- `provider.transport`: limiti del gateway Unsloth, con default `timeout_seconds: 1200`, `max_request_bytes: 8388608`, `max_response_bytes: 33554432`, `max_header_bytes: 16384`, `max_connections: 16`;
+- `provider.transport`: limiti del gateway dei provider residenti, con default `timeout_seconds: 1200`, `max_request_bytes: 8388608`, `max_response_bytes: 33554432`, `max_header_bytes: 16384`, `max_connections: 16`;
 - `pi.command`: comando e argomenti iniziali di Pi;
 - `models`: `installed` oppure lista stabile;
 - `defaults`: timeout task/preflight, ripetizioni, thinking, timeout idle HTTP, retry agente/provider, warmup, keep-alive, contesto, output massimo, temperatura e modalità sandbox;

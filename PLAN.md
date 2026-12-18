@@ -1,10 +1,40 @@
 # Piano di sviluppo / Development Plan
 
-Versione corrente / Current version: **0.17.0**.
+Versione in sviluppo / Development version: **0.18.0**. Ultima release / Latest release: **0.17.0**.
 
 ## Piano esecutivo corrente / Current execution plan
 
 **C18** è integrata e verificata. Il checkpoint remoto e la release sorgente `v0.17.0` sono pubblicati.
+
+### M19 – Strata come provider locale / Strata local provider
+
+- **Stato / Status** — In sviluppo / In progress.
+- **Branch e versione / Branch and version** — `milestone/19-strata`, `+0.1.0` → `0.18.0`, checkpoint `milestone/C19`.
+- **Obiettivo** — Selezionare il modello residente in Strata dalla CLI e dal Percorso Rapido, usando l’endpoint locale mostrato in Serving.
+- **Attività e accettazione** — Verificare catalogo, contesto, streaming, thinking e chiamate agli strumenti tramite Pi. Registrare la gestione manuale del modello. Usare soltanto l’inferenza su loopback con i controlli del runner. Verificare report e dashboard con un run reale su macOS o registrare il blocco specifico.
+- **Test e documenti** — Test sintetici per discovery, controlli e compatibilità di report. Smoke con Strata residente. Aggiornare README, manuali, guide provider e Percorso Rapido, modello di sicurezza, mappa e piano.
+- **Goal and acceptance** — Select Strata’s loaded model from the CLI and the guided launcher using the local Serving endpoint. Verify model discovery, context, streaming, thinking and Pi tool calls. Record manual model management. Test the report and dashboard with a real macOS run and document any specific blocker.
+- **Tests and docs** — Synthetic discovery, control and report compatibility tests, plus a live Strata smoke. Update the bilingual user guides, README, security model and repository map.
+
+### M20 – Selezione libera nel Percorso Rapido / Custom selection in the guided launcher
+
+- **Stato / Status** — Pianificata dopo C19 / Planned after C19.
+- **Branch e versione / Branch and version** — `milestone/20-guided-custom-selection`, `+0.1.0` → `0.19.0`, checkpoint `milestone/C20`.
+- **Obiettivo** — Scegliere uno o più casi con checkbox. Usare Smoke, Standard e Full come selezioni predefinite, mantenendo disponibile il Torneo.
+- **Attività e accettazione** — Eseguire la stessa selezione su ogni modello idoneo, anche da provider diversi. La sessione personalizzata procede senza promozioni e registra i casi selezionati nel manifesto e nella dashboard. Verificare CLI, tastiera, accessibilità e regressioni nel Torneo.
+- **Documenti** — README, manuali bilingui, guida Percorso Rapido, modello di sicurezza, mappa e piano.
+- **Goal and acceptance** — Select one or more cases using checkboxes, with Smoke, Standard and Full as presets. Run the same selection for every eligible model across providers. Record the cases in the manifest and dashboard. Verify CLI parity, keyboard access and the existing Tournament flow.
+- **Docs** — README, bilingual manuals and guided guide, security model and map.
+
+### M21 – Preliminary 2 con questionario / Preliminary 2 questionnaire
+
+- **Stato / Status** — Pianificata dopo C20 / Planned after C20.
+- **Branch e versione / Branch and version** — `milestone/21-preliminary-questionnaire`, `+0.1.0` → `0.20.0`, checkpoint `milestone/C21`.
+- **Obiettivo** — Eseguire un questionario locale come `questions/Domande.txt` in una richiesta per modello. Conservare file, numerazione e ordine durante il run.
+- **Attività e accettazione** — Hashare la fonte, usare una nuova conversazione per modello, eseguire senza strumenti, rilevare risposte mancanti o troncate e registrare tempo e token disponibili. Usare verifiche deterministiche sui quesiti a esito oggettivo e una rubrica manuale per quelli aperti. Conservare risposte e traccia del questionario localmente e mostrare soltanto i riepiloghi previsti nel report ridotto.
+- **Test e documenti** — Testare input multilinea, risposte incomplete, integrità, grading e privacy del report. Aggiornare README, manuali, guide Preliminary e Percorso Rapido, modello di sicurezza, mappa e piano.
+- **Goal and acceptance** — Run a local questionnaire as one request in a fresh conversation per model, with source fingerprinting and no model tools. Record timing, available token counts, omissions and truncation. Use deterministic checks for objective questions and a manual rubric for open answers. Keep raw material local and publish only allowed summaries in reduced reports.
+- **Tests and docs** — Cover multiline input, incomplete answers, integrity, grading and report privacy. Update bilingual user docs, the security model and map.
 
 ### C18 – Una sessione con modelli di più provider / One session for models across providers
 

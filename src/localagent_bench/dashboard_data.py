@@ -36,7 +36,7 @@ RUN_FIELDS = {
     "exclusions",
     "preliminary",
 }
-PROVIDERS = ("ollama", "lmstudio", "llama_cpp", "unsloth", "colibri")
+PROVIDERS = ("ollama", "lmstudio", "llama_cpp", "unsloth", "colibri", "strata")
 SESSION_ID = re.compile(r"guided-multi-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}")
 SCHEMA_5_RUN_FIELDS = RUN_FIELDS | {"provider", "session_id", "load_seconds"}
 SCHEMA_3_RUN_FIELDS = RUN_FIELDS - {"preliminary"}

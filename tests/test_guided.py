@@ -309,11 +309,12 @@ class GuidedTests(unittest.TestCase):
         cancel_event = threading.Event()
         with patch("localagent_bench.guided.socket.create_connection", side_effect=connect):
             discoveries, errors = discover_provider_catalog(orchestrators, cancel_event)
-        self.assertEqual({"ollama", "lmstudio", "llama_cpp", "colibri"}, set(discoveries))
-        self.assertEqual(["ollama", "lmstudio", "llama_cpp", "colibri"], doctor_calls)
+        self.assertEqual({"ollama", "lmstudio", "llama_cpp", "colibri", "strata"}, set(discoveries))
+        self.assertEqual(["ollama", "lmstudio", "llama_cpp", "colibri", "strata"], doctor_calls)
         self.assertEqual({"unsloth"}, set(errors))
         self.assertEqual("provider_unreachable", errors["unsloth"].code)
         self.assertEqual("shared:model", discoveries["colibri"]["models"][0]["name"])
+        self.assertEqual("shared:model", discoveries["strata"]["models"][0]["name"])
         with tempfile.TemporaryDirectory() as directory:
             for profile in ("preliminary", "smoke", "standard", "full"):
                 command = orchestrators["unsloth"]._benchmark_command(

@@ -11,7 +11,7 @@
 
   const SCHEMA_VERSION = 5;
   const PROVIDER_LABELS = Object.freeze({
-    ollama: "Ollama", lmstudio: "LM Studio", llama_cpp: "llama.cpp", unsloth: "Unsloth", colibri: "Colibrì",
+    ollama: "Ollama", lmstudio: "LM Studio", llama_cpp: "llama.cpp", unsloth: "Unsloth", colibri: "Colibrì", strata: "Strata",
   });
   const SESSION_ID = /^guided-multi-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$/;
 

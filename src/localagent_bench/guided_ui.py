@@ -21,7 +21,7 @@ from .multi_provider import ModelSelection, MultiProviderSession, declared_model
 
 
 ROOT = Path(__file__).resolve().parents[2]
-PROVIDER_NAMES = {"ollama": "Ollama", "lmstudio": "LM Studio", "llama_cpp": "llama.cpp", "unsloth": "Unsloth", "colibri": "Colibrì"}
+PROVIDER_NAMES = {"ollama": "Ollama", "lmstudio": "LM Studio", "llama_cpp": "llama.cpp", "unsloth": "Unsloth", "colibri": "Colibrì", "strata": "Strata"}
 
 THEME_PALETTES = {
     "dark": {

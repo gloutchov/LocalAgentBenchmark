@@ -24,6 +24,10 @@ from .thinking import THINKING_LEVELS
 from .preliminary_suite import PreliminarySettings, settings as preliminary_settings, load_suite
 
 
+PROVIDER_KINDS = ("ollama", "lmstudio", "llama_cpp", "unsloth", "colibri", "strata")
+RESIDENT_PROVIDERS = frozenset({"unsloth", "colibri", "strata"})
+
+
 class ConfigError(ValueError):
     """Raised when benchmark configuration is invalid."""
 
@@ -122,7 +126,7 @@ def _repository_path(root: Path, value: Any, *, key: str) -> Path:
 
 
 def _provider_fields(provider: dict[str, Any], provider_kind: str) -> dict[str, Any]:
-    if provider_kind not in {"ollama", "lmstudio", "llama_cpp", "unsloth", "colibri"}:
+    if provider_kind not in PROVIDER_KINDS:
         raise ConfigError("provider.kind non supportato")
     if any(key in provider for key in ("api_key", "apiKey", "token", "password", "secret")):
         raise ConfigError("Credenziali in configurazione vietate / Credentials must not be stored in configuration")
@@ -131,8 +135,8 @@ def _provider_fields(provider: dict[str, Any], provider_kind: str) -> dict[str, 
         raise ConfigError("provider.credential_ref non valido / Invalid credential reference")
     if provider_kind == "unsloth" and not auth_ref:
         raise ConfigError("Unsloth richiede provider.credential_ref / Unsloth requires a protected credential reference")
-    if auth_ref and provider_kind not in {"unsloth", "colibri"}:
-        raise ConfigError("provider.credential_ref richiede Unsloth o Colibrì / Credential references require Unsloth or Colibrì")
+    if auth_ref and provider_kind not in RESIDENT_PROVIDERS:
+        raise ConfigError("provider.credential_ref richiede Unsloth, Colibrì o Strata / Credential references require Unsloth, Colibrì or Strata")
     transport_raw = provider.get("transport", {})
     if not isinstance(transport_raw, dict) or set(transport_raw) - set(ProviderTransportSettings.__dataclass_fields__):
         raise ConfigError("provider.transport non valido / Invalid transport settings")
@@ -146,6 +150,9 @@ def _provider_fields(provider: dict[str, Any], provider_kind: str) -> dict[str, 
     transport = ProviderTransportSettings(**transport_values)
     ollama_url = _require(provider, "url", str).rstrip("/")
     parsed_url = urlparse(ollama_url)
+    if provider_kind == "strata" and parsed_url.path == "/v1":
+        parsed_url = parsed_url._replace(path="")
+        ollama_url = parsed_url.geturl()
     try:
         parsed_url.port
     except ValueError as exc:
@@ -153,14 +160,16 @@ def _provider_fields(provider: dict[str, Any], provider_kind: str) -> dict[str, 
     if (parsed_url.scheme != "http" or parsed_url.hostname not in {"127.0.0.1", "localhost", "::1"}
             or parsed_url.username or parsed_url.password or parsed_url.path or parsed_url.query or parsed_url.fragment):
         raise ConfigError("provider.url deve essere un URL HTTP locale su loopback, senza path o credenziali")
-    if provider_kind in {"unsloth", "colibri"} and (parsed_url.port is None or not 1 <= parsed_url.port <= 65535):
-        raise ConfigError("Unsloth e Colibrì richiedono una porta esplicita valida / Explicit valid port required")
+    if provider_kind in RESIDENT_PROVIDERS and (parsed_url.port is None or not 1 <= parsed_url.port <= 65535):
+        raise ConfigError("Unsloth, Colibrì e Strata richiedono una porta esplicita valida / Explicit valid port required")
     raw_files = provider.get("model_files", {})
     if not isinstance(raw_files, dict) or any(
         not isinstance(name, str) or not isinstance(value, str) or not value
         for name, value in raw_files.items()
     ):
         raise ConfigError("provider.model_files deve associare nomi modello a path GGUF")
+    if provider_kind == "strata" and raw_files:
+        raise ConfigError("Strata: model_files non supportato / model_files is unsupported")
     model_files = {name: Path(value).expanduser().resolve() for name, value in raw_files.items()}
     provider_version = provider.get("runtime_version")
     if provider_version is not None and (not isinstance(provider_version, str) or not provider_version.strip() or len(provider_version) > 128):
@@ -192,8 +201,8 @@ def _provider_fields(provider: dict[str, Any], provider_kind: str) -> dict[str, 
 
 
 def _additional_providers(value: Any, primary_kind: str) -> dict[str, dict[str, Any]]:
-    if not isinstance(value, list) or len(value) > 4:
-        raise ConfigError("additional_providers richiede fino a quattro provider / expected up to four providers")
+    if not isinstance(value, list) or len(value) >= len(PROVIDER_KINDS):
+        raise ConfigError("additional_providers richiede fino a cinque provider / expected up to five providers")
     providers: dict[str, dict[str, Any]] = {}
     for entry in value:
         if not isinstance(entry, dict):

@@ -6,13 +6,13 @@ To queue different providers, use the [multi-provider session](QUICK-START_Guide
 
 ## Italiano
 
-Il benchmark usa Pi come agente e può collegarlo a **Ollama** (default), **LM Studio 0.4 o successivo**, al **router `llama-server` di llama.cpp** oppure a **Unsloth** con un GGUF locale già caricato e una chiave di sola inferenza. Un run usa il provider configurato. Una sessione accoda run per più provider locali configurati in `benchmark.json`. Il server deve restare su loopback HTTP (`127.0.0.1`, `localhost` o `::1`). Non servono pacchetti Python aggiuntivi o download automatici; Unsloth richiede una chiave locale protetta, mentre gli altri tre adapter mantengono la modalità senza autenticazione.
+Il benchmark usa Pi come agente e può collegarlo a **Ollama** (default), **LM Studio 0.4 o successivo**, al **router `llama-server` di llama.cpp**, a **Colibrì**, a **Strata** o a **Unsloth** con un GGUF locale già caricato e una chiave di sola inferenza. Un run usa il provider configurato. Una sessione accoda run per più provider locali configurati in `benchmark.json`. Il server deve restare su loopback HTTP (`127.0.0.1`, `localhost` o `::1`). Non servono pacchetti Python aggiuntivi o download automatici; Unsloth richiede una chiave locale protetta, Colibrì e Strata accettano una credenziale protetta opzionale.
 
-I quattro provider sono gestiti da adattatori interni separati. La selezione resta `provider.kind` in `benchmark.json`: non servono file ricetta aggiuntivi e il formato dei run non cambia.
+I sei provider sono gestiti da adattatori interni separati. La selezione resta `provider.kind` in `benchmark.json`: non servono file ricetta aggiuntivi e il formato dei run non cambia.
 
 ### Selezionare più provider locali
 
-`provider` resta il default. Il file incluso elenca gli altri quattro endpoint loopback in `additional_providers`. Aggiorna le voci quando i server usano porte diverse. Per esempio, con Ollama come default:
+`provider` resta il default. Il file incluso elenca gli altri cinque endpoint loopback in `additional_providers`. Aggiorna le voci quando i server usano porte diverse. Per esempio, con Ollama come default:
 
 ```json
 "additional_providers": [
@@ -22,6 +22,24 @@ I quattro provider sono gestiti da adattatori interni separati. La selezione res
 ```
 
 Usare le porte mostrate dai server locali. Ogni `kind` compare una volta. Da CLI, anteporre `--provider` al sottocomando per selezionare un provider configurato, per esempio `python3 benchmark.py --provider lmstudio list` o `python3 benchmark.py --provider unsloth doctor`. `--config` continua a consentire la scelta di un altro file di configurazione nella root del progetto.
+
+### Strata
+
+Carica un modello chat in [Strata](https://github.com/Niko1221/Strata/blob/main/docs/DETAILS.md#using-it) e copia l’URL mostrato in **Serving**. Nel `benchmark.json` incluso trovi questa voce in `additional_providers`. Aggiorna la porta quando cambia l’indirizzo mostrato da Strata.
+
+```json
+{"kind": "strata", "url": "http://127.0.0.1:47831/v1"}
+```
+
+```sh
+python3 benchmark.py --provider strata list
+python3 benchmark.py --provider strata doctor
+python3 benchmark.py --provider strata run --profile smoke --thinking off --sandbox required
+```
+
+Puoi anche selezionare **Strata** e il suo modello nella tabella del [Percorso Rapido](QUICK-START_Guided.md). La finestra pubblicata da `/v1/models` deve coprire `defaults.context_window`. Se il catalogo è vuoto, avvia o termina il caricamento nell’app e aggiorna la lista.
+
+Per Strata è verificabile `thinking off`. L’adapter verifica il tool calling in streaming, registra caricamento e scaricamento manuali e usa soltanto il modello riportato dal catalogo. Preliminary e la dashboard sono disponibili. `compare` richiede una provenienza del modello che questa integrazione non attesta. Se Serving richiede autenticazione, usa `provider.credential_ref` con il riferimento alla chiave di Strata nel portachiavi. Da terminale puoi usare `python3 benchmark.py --provider strata --credential-prompt doctor` per inserirla soltanto in memoria. La GUI legge la credenziale esistente dal portachiavi.
 
 ### Colibrì
 
@@ -153,13 +171,21 @@ Il preflight usa `reasoning_effort: "none"` per `off` e verifica che non emerga 
 
 ## English
 
-Pi remains the coding agent. The benchmark can connect it to **Ollama** (default), **LM Studio 0.4+**, the **llama.cpp `llama-server` router**, or **Unsloth** with an already-loaded local GGUF and an inference-only key. A run uses one configured provider. A session queues runs for multiple local providers configured in `benchmark.json`. The server must use HTTP loopback. No extra Python packages or automatic model downloads are needed. Unsloth requires a protected local key; the original three adapters retain their unauthenticated mode.
+Pi remains the coding agent. The benchmark can connect it to **Ollama** (default), **LM Studio 0.4+**, the **llama.cpp `llama-server` router**, **Colibrì**, **Strata**, or **Unsloth** with an already-loaded local GGUF and an inference-only key. A run uses one configured provider. A session queues runs for multiple local providers configured in `benchmark.json`. The server must use HTTP loopback. No extra Python packages or automatic model downloads are needed. Unsloth requires a protected local key; Colibrì and Strata accept an optional protected credential.
 
-The four providers use separate built-in adapters. Select one with `provider.kind` in `benchmark.json`; no extra recipe files are required, and run formats do not change.
+The six providers use separate built-in adapters. Select one with `provider.kind` in `benchmark.json`; no extra recipe files are required, and run formats do not change.
 
 ### Configure multiple local providers
 
 `provider` remains the default. Add the other providers to `additional_providers` as shown in the Italian example. Use the ports reported by your local servers and configure each `kind` once. Put `--provider` before a CLI subcommand to select a configured provider, for example `python3 benchmark.py --provider lmstudio list` or `python3 benchmark.py --provider unsloth doctor`. `--config` still selects an alternative configuration file in the project root.
+
+### Strata setup
+
+Load a chat model in [Strata](https://github.com/Niko1221/Strata/blob/main/docs/DETAILS.md#using-it) and copy the URL shown in **Serving**. The bundled `benchmark.json` includes `{"kind": "strata", "url": "http://127.0.0.1:47831/v1"}` under `additional_providers`. Update the port when the Serving address changes.
+
+Run `python3 benchmark.py --provider strata list`, then `python3 benchmark.py --provider strata doctor`. For a task smoke test, run `python3 benchmark.py --provider strata run --profile smoke --thinking off --sandbox required`. You can also select the Strata model in the [guided launcher](QUICK-START_Guided.md). The advertised context must cover `defaults.context_window`. An empty model list means you should finish loading the model in Strata and refresh discovery.
+
+Strata supports verified `thinking off`. The adapter verifies streamed tool calls, records manual loading and unloading, and uses the resident model reported by the catalog. Preliminary and the dashboard are available. `compare` requires model provenance that this integration cannot attest. For authenticated Serving, use a protected `provider.credential_ref` or the terminal `--credential-prompt`. The guided launcher uses the OS credential store.
 
 ### Colibrì setup
 

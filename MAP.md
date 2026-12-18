@@ -46,6 +46,8 @@
 │   ├── lmstudio.py                 # discovery, load e unload LM Studio
 │   ├── llama_cpp.py                # discovery e transizioni load/unload del router llama.cpp
 │   ├── unsloth.py                  # GGUF residenti, policy inference-only, thinking e tool calling
+│   ├── strata.py               # adapter Strata Serving per il modello residente
+│   ├── strata_catalog.py       # validazione ID e contesto del catalogo Strata
 │   ├── colibri.py              # adapter del modello Colibrì residente
 │   ├── colibri_protocol.py     # catalogo API e impostazioni Colibrì
 │   ├── provider_checks.py      # verifica tool calling con una funzione sintetica
@@ -104,6 +106,7 @@
 │   ├── test_site.py                # asset, link, anchor, metadata, CSP e prefisso Pages
 │   ├── test_site_javascript.py     # esecuzione della suite Node della landing page
 │   ├── test_ollama.py              # capability, mapping, preflight e warmup thinking
+│   ├── test_strata.py              # gateway, catalogo, credenziali sintetiche e tool in streaming
 │   ├── test_providers.py           # discovery, hash GGUF, preflight e gestione modelli alternativi
 │   ├── test_provider_http.py       # roundtrip HTTP, timeout e transizioni dei provider locali
 │   ├── test_provider_auth.py       # store sintetici, prompt, validazione e assenza leak

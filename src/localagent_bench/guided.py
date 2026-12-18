@@ -19,7 +19,7 @@ from urllib.parse import urlparse
 
 from . import __version__
 from .provider_adapter import create_provider
-from .config import BenchmarkConfig
+from .config import RESIDENT_PROVIDERS, BenchmarkConfig
 from .dashboard_data import DashboardDataError, build_dashboard_data
 from .guided_process import (
     GuidedProcessError,
@@ -293,7 +293,7 @@ def _error_from_doctor(payload: dict[str, Any]) -> GuidedError:
     detail = "; ".join(str(item.get("detail", "")) for item in failed)
     if "ollama" in names:
         return GuidedError("ollama_unavailable", detail or "Ollama non raggiungibile")
-    if names & {"lmstudio", "llama_cpp", "unsloth", "colibri"}:
+    if names & ({"lmstudio", "llama_cpp"} | RESIDENT_PROVIDERS):
         return GuidedError("provider_unavailable", detail or "Provider locale non raggiungibile")
     if "pi" in names:
         return GuidedError("pi_unavailable", detail or "Pi non disponibile")
@@ -638,7 +638,7 @@ class GuidedOrchestrator:
                         for model in current_models:
                             try:
                                 cleanup_provider.unload(model, timeout=5)
-                                phase_record['cleanup'].append({'model':model,'status':'not_supported' if self.config.provider_kind in {'unsloth', 'colibri'} else 'ok'})
+                                phase_record['cleanup'].append({'model':model,'status':'not_supported' if self.config.provider_kind in RESIDENT_PROVIDERS else 'ok'})
                             except Exception as exc:
                                 phase_record['cleanup'].append({'model':model,'status':'error','error_type':type(exc).__name__})
                     phase_record["status"] = "cancelled"

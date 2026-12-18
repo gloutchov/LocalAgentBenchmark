@@ -78,6 +78,8 @@ def _compatibility_signature(manifest: dict[str, Any], report: dict[str, Any]) -
     capability_signature: list[tuple[str, bool | None, tuple[str, ...]]] = []
     resident_contexts: list[tuple[str, int | None]] = []
     provider_kind = configuration.get("provider_kind", environment.get("provider_kind", "ollama"))
+    if provider_kind == "strata":
+        raise ComparisonError("Strata: provenienza modello non verificabile per compare / model provenance unavailable for compare")
     if isinstance(model_metadata, dict):
         for model, raw in sorted(model_metadata.items(), key=lambda item: str(item[0])):
             details = raw if isinstance(raw, dict) else {}
