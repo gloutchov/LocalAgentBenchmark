@@ -102,6 +102,19 @@ def write_run(root: Path, name: str, profile: str, models: list[str]) -> Path:
 
 
 class DashboardDataTests(unittest.TestCase):
+    def test_strata_round_trip_exports_provider_without_origin(self):
+        with tempfile.TemporaryDirectory() as directory:
+            run = write_run(Path(directory), "strata-smoke", "smoke", ["synthetic-model"])
+            path = run / "run.json"
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            manifest["configuration"] = {"provider_kind": "strata", "provider_url": "http://127.0.0.1:47831"}
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            dataset = build_dashboard_data([run])
+            self.assertEqual(5, dataset["schema_version"])
+            self.assertEqual("strata", dataset["runs"][0]["provider"])
+            self.assertNotIn("127.0.0.1", json.dumps(dataset))
+            validate_dashboard_data(dataset)
+
     def test_export_whitelists_fields_and_builds_neutral_funnel(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

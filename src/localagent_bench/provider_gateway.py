@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from .colibri_protocol import resident_chat_model, resident_context
 from .provider_auth import validate_secret
+from .strata_catalog import strata_models
 
 
 class GatewayError(RuntimeError):
@@ -320,7 +321,7 @@ class _Handler(BaseHTTPRequestHandler):
             if "index" in detail and (type(detail["index"]) is not int or not 0 <= detail["index"] <= 2147483647):
                 raise GatewayError("provider_gateway_request_protocol")
 
-    def _colibri_body(self, payload: dict[str, Any], model: str) -> bytes:
+    def _resident_body(self, payload: dict[str, Any], model: str) -> bytes:
         gateway = self.server.gateway
         if payload.get("reasoning_effort") != "none":
             raise GatewayError("provider_gateway_request_protocol")
@@ -329,14 +330,23 @@ class _Handler(BaseHTTPRequestHandler):
             raise _PolicyRejection("credential_401" if response.status == 401 else "credential_403")
         if response.status != 200:
             raise GatewayError("provider_gateway_upstream_protocol")
-        resident = resident_chat_model(self._small_json(response).get("data"))
-        if resident is None or resident["id"] != model:
-            raise _PolicyRejection("model_not_resident")
-        context = resident_context(resident)
+        items = self._small_json(response).get("data")
+        if gateway.kind == "strata":
+            catalog = strata_models(items)
+            if model not in catalog:
+                raise _PolicyRejection("model_not_resident")
+            context = catalog[model]
+            controls = {"strata_mcp": False}
+        else:
+            resident = resident_chat_model(items)
+            if resident is None or resident["id"] != model:
+                raise _PolicyRejection("model_not_resident")
+            context = resident_context(resident)
+            controls = {"context_compaction": "off"}
         if context is None or (gateway.expected_context_window is not None
                                and context < gateway.expected_context_window):
             raise _PolicyRejection("context_window")
-        return json.dumps({**payload, "store": False, "context_compaction": "off"},
+        return json.dumps({**payload, "store": False, **controls},
                           allow_nan=False, separators=(",", ":")).encode()
 
     def _generation_body(self, payload: Any) -> bytes:
@@ -373,8 +383,8 @@ class _Handler(BaseHTTPRequestHandler):
         model = payload.get("model")
         if not isinstance(model, str) or not 1 <= len(model) <= 256:
             raise GatewayError("provider_gateway_request_protocol")
-        if self.server.gateway.kind == "colibri":
-            return self._colibri_body(payload, model)
+        if self.server.gateway.kind in {"colibri", "strata"}:
+            return self._resident_body(payload, model)
         models = self._verify_policy()
         admitted = [item for item in models if isinstance(item, dict) and item.get("id") == model
                     and item.get("owned_by") == "unsloth-studio" and item.get("loaded") is True
@@ -509,10 +519,10 @@ class ProviderGateway:
                  max_header_bytes: int = 16384, max_connections: int = 16,
                  gguf_model_ids: tuple[str, ...] = (), expected_context_window: int | None = None):
         self.target = _target(url)
-        if kind not in {"unsloth", "colibri"}:
+        if kind not in {"unsloth", "colibri", "strata"}:
             raise GatewayError("provider_gateway_kind_invalid")
         self.kind = kind
-        self._secret = None if kind == "colibri" and secret is None else validate_secret(secret)
+        self._secret = None if kind != "unsloth" and secret is None else validate_secret(secret)
         if (type(timeout_seconds) not in {float, int} or not math.isfinite(timeout_seconds)
                 or not 0 < timeout_seconds <= 7200):
             raise GatewayError("provider_gateway_timeout_invalid")

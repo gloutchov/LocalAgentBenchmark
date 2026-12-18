@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import __version__
-from .config import BenchmarkConfig, select_provider
+from .config import RESIDENT_PROVIDERS, BenchmarkConfig, select_provider
 from .case_sdk import safe_case_id
 from .colibri_protocol import valid_model_id
 from .dashboard_data import DashboardDataError
@@ -29,7 +29,6 @@ from .sandbox import SANDBOX_MODES, SandboxError, select_sandbox
 from .session_inputs import CONTEXT_NAME, SESSION_PREFIX, freeze_session_inputs
 from .thinking import THINKING_LEVELS
 
-RESIDENT_PROVIDERS = {"unsloth", "colibri"}
 
 
 @dataclass(frozen=True)

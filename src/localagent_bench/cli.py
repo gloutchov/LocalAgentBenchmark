@@ -17,7 +17,7 @@ from .case_sdk import (
     create_case_template,
     validate_case_selection,
 )
-from .config import ConfigError, load_config, select_provider
+from .config import PROVIDER_KINDS, RESIDENT_PROVIDERS, ConfigError, load_config, select_provider
 from .comparison import ComparisonError, write_comparison
 from .dashboard_data import DashboardDataError, write_dashboard_data
 from .guided import GuidedCancelled, GuidedError, GuidedOrchestrator
@@ -51,7 +51,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--credential-prompt", action="store_true",
                         help="Chiedi la chiave Unsloth soltanto in memoria / Prompt for an in-memory Unsloth key")
     parser.add_argument(
-        "--provider", choices=("ollama", "lmstudio", "llama_cpp", "unsloth", "colibri"),
+        "--provider", choices=PROVIDER_KINDS,
         help="Provider configurato / Configured provider",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -198,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         config = select_provider(load_config(args.config), args.provider)
         if args.credential_prompt:
-            if config.provider_kind not in {"unsloth", "colibri"} or args.command not in {"doctor", "list", "run"}:
+            if config.provider_kind not in RESIDENT_PROVIDERS or args.command not in {"doctor", "list", "run"}:
                 raise ConfigError("--credential-prompt richiede doctor/list/run con Unsloth o Colibrì / requires Unsloth or Colibrì doctor/list/run")
             config = replace(config, provider_auth_prompt=True)
         if args.command == "session":

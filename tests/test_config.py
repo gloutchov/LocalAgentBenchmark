@@ -63,6 +63,7 @@ class ConfigTests(unittest.TestCase):
             "unsloth": "http://127.0.0.1:8888",
             "llama_cpp": "http://127.0.0.1:8080",
             "colibri": "http://127.0.0.1:8000",
+            "strata": "http://127.0.0.1:47831",
         }, providers)
 
     def test_select_provider_uses_shared_run_settings_and_validates_alternatives(self):

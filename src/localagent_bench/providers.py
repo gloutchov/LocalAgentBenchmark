@@ -119,13 +119,17 @@ class LocalProvider:
                 from .unsloth import UnslothProvider
 
                 cls = UnslothProvider
+            elif kind == "strata":
+                from .strata import StrataProvider
+
+                cls = StrataProvider
             else:
                 raise ProviderError(f"Provider non supportato: {kind}")
         return super().__new__(cls)
 
     def __init__(self, kind: str, url: str, model_files: dict[str, Path] | None = None,
                  runtime_version: str | None = None, context_window: int = 32768):
-        if kind not in {"lmstudio", "llama_cpp", "unsloth", "colibri"}:
+        if kind not in {"lmstudio", "llama_cpp", "unsloth", "colibri", "strata"}:
             raise ProviderError(f"Provider non supportato: {kind}")
         self.kind = kind
         self.url = url.rstrip("/")

@@ -82,6 +82,12 @@ Il manifesto bundle dichiara una root locale assoluta e un elenco di file relati
 
 The bundle declares an absolute local root and explicit relative files. Duplicate files, traversal and symlinks are rejected. File identity and metadata are checked during hashing and measurement. Per-file and bundle hashes are recorded without copying weights. The API does not attest the weight-to-model association. The dashboard excludes roots, bundle file names and raw telemetry.
 
+### Strata
+
+L’adapter Strata normalizza l’indirizzo HTTP loopback in Serving. Il gateway host applica i limiti `provider.transport`, inoltra soltanto il catalogo e le richieste chat, imposta `strata_mcp: false` e `store: false` e verifica ID e contesto prima di ogni generazione. Le credenziali opzionali restano nel processo host e usano lo stesso archivio protetto o prompt CLI in memoria degli altri provider residenti. Il benchmark registra caricamento manuale e verifica `thinking off`, streaming e chiamate di funzione. Il catalogo non attesta la provenienza dei pesi del modello. Export e dashboard conservano solo i campi autorizzati relativi al provider.
+
+The Strata adapter normalizes the HTTP loopback Serving address. The host gateway applies `provider.transport` limits, forwards only model listing and chat requests, sets `strata_mcp: false` and `store: false`, and checks the model ID and context before each generation. Optional credentials remain in the host process using the same protected credential store or memory-only CLI prompt as other resident providers. The benchmark records manual loading and verifies `thinking off`, streaming and function calls. Model listing does not attest weight provenance. The export and dashboard include only allowlisted provider fields.
+
 ## Asset e confini / Assets and boundaries
 
 - Il repository del benchmark, `AGENTS.md` e i grader sono input fidati.

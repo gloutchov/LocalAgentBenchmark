@@ -15,7 +15,8 @@
     {"kind": "lmstudio", "url": "http://127.0.0.1:1234"},
     {"kind": "unsloth", "url": "http://127.0.0.1:8888", "credential_ref": "unsloth-local"},
     {"kind": "llama_cpp", "url": "http://127.0.0.1:8080"},
-    {"kind": "colibri", "url": "http://127.0.0.1:8000"}
+    {"kind": "colibri", "url": "http://127.0.0.1:8000"},
+    {"kind": "strata", "url": "http://127.0.0.1:47831/v1"}
   ],
   "pi": {
     "command": ["pi"]

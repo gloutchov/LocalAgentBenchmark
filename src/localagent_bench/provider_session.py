@@ -5,14 +5,14 @@ from contextlib import contextmanager
 from dataclasses import asdict, replace
 from typing import Iterator
 
-from .config import BenchmarkConfig
+from .config import RESIDENT_PROVIDERS, BenchmarkConfig
 from .provider_auth import resolve_credential
 from .provider_gateway import ProviderGateway
 
 
 @contextmanager
 def provider_session(config: BenchmarkConfig) -> Iterator[BenchmarkConfig]:
-    if config.provider_kind not in {"unsloth", "colibri"}:
+    if config.provider_kind not in RESIDENT_PROVIDERS:
         yield config
         return
     # The original config and manifests hold references/status only. Pi receives

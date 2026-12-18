@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from .case_sdk import CASE_SCHEMA_VERSION
-from .config import BenchmarkConfig, CaseSpec
+from .config import RESIDENT_PROVIDERS, BenchmarkConfig, CaseSpec
 from . import __version__
 from .grading import grade_workspace
 from .guided_process import interruptible
@@ -286,9 +286,9 @@ def doctor(config: BenchmarkConfig, cancel_event: threading.Event | None = None)
     git_path = shutil.which("git")
     checks.append({"name": "git", "ok": git_path is not None, "detail": git_path or "comando non trovato"})
     try:
-        if config.provider_kind in {"unsloth", "colibri"} and not pi_compatibility.passed:
+        if config.provider_kind in RESIDENT_PROVIDERS and not pi_compatibility.passed:
             raise ProviderError("Provider locale: credenziale non letta, contratto Pi fallito / credential not read, Pi contract failed")
-        if config.provider_kind in {"unsloth", "colibri"}:
+        if config.provider_kind in RESIDENT_PROVIDERS:
             try:
                 require_clean_inputs(config.root, config.cases.values(),
                                      (config.preliminary.suite,) if config.preliminary else ())
@@ -562,14 +562,16 @@ def _run_provider_session(
     }
     if session_input_hash is not None:
         manifest["session"] = {"id": run_dir.parent.name, "input_sha256": session_input_hash}
-    if config.provider_kind in {"unsloth", "colibri"}:
+    if config.provider_kind in RESIDENT_PROVIDERS:
         manifest["provider_controls"] = {
             "authentication": ("memory_prompt" if config.provider_auth_prompt else
                                "protected_reference" if config.provider_auth_ref else "none"),
             "server_tools": ("disabled_by_inference_only_key" if config.provider_kind == "unsloth"
+                             else "disabled_by_strata_mcp_false" if config.provider_kind == "strata"
                              else "fixed_chat_function_tools_only"),
             "lifecycle": "preloaded_manual",
             "cold_start_verified": False,
+            **({"unload": "not_supported"} if config.provider_kind == "strata" else {}),
         }
         manifest["configuration"]["provider_transport"] = asdict(config.provider_transport)
         manifest["environment"]["provider_backend_version"] = config.provider_backend_version
@@ -707,7 +709,7 @@ def _run_provider_session(
                     continue
                 manifest["load_events"].append({
                     "sequence": current, "model": model,
-                    "status": "preloaded" if provider.kind in {"unsloth", "colibri"} else "loaded",
+                    "status": "preloaded" if provider.kind in RESIDENT_PROVIDERS else "loaded",
                     "duration_ms": max(0, round((time.monotonic() - load_started) * 1000)),
                 })
             if should_warmup:
@@ -724,7 +726,7 @@ def _run_provider_session(
                         if key in warmup_result
                     }
                 except Exception as exc:
-                    if provider.kind in {"unsloth", "colibri"}:
+                    if provider.kind in RESIDENT_PROVIDERS:
                         event.update(status="failed", error_code="provider_warmup_failed",
                                      error_type=type(exc).__name__)
                         disqualified_thinking.add(model)
@@ -839,7 +841,7 @@ def _run_provider_session(
             )
         provider_context_error = (
             _terminal_provider_error_code(pi_run.stdout)
-            if config.provider_kind in {"unsloth", "colibri"} and pi_run.metrics.get("terminal_agent_error") is True
+            if config.provider_kind in RESIDENT_PROVIDERS and pi_run.metrics.get("terminal_agent_error") is True
             else None
         )
         provenance_intact = verify_model_bundle(model, case.id, repetition)
