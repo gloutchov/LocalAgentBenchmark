@@ -11,6 +11,7 @@ import secrets
 import socket
 import tempfile
 import threading
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -136,6 +137,7 @@ def evaluate_phase(
     expected_models: list[str],
     promotion_limit: int | None,
     process_returncode: int,
+    expected_cases: tuple[str, ...] = (),
 ) -> PhaseOutcome:
     """Validate one completed phase and consume its official leaderboard order."""
     resolved_run = run_directory.resolve()
@@ -189,6 +191,22 @@ def evaluate_phase(
     thinking_disqualified = {
         item for item in thinking_disqualified_raw if isinstance(item, str)
     }
+    if expected_cases:
+        repetitions = manifest.get("repetitions")
+        if type(repetitions) is not int or repetitions < 1:
+            raise GuidedError("invalid_report", "Ripetizioni non valide / Invalid repetitions")
+        observed: set[tuple[str, str, int]] = set()
+        for item in results:
+            case_id, repetition = item.get("case_id"), item.get("repetition")
+            if case_id not in expected_cases or type(repetition) is not int or not 1 <= repetition <= repetitions:
+                raise GuidedError("invalid_report", "Caso o ripetizione inattesi / Unexpected case or repetition")
+            key = (item["model"], case_id, repetition)
+            if key in observed:
+                raise GuidedError("invalid_report", "Risultato duplicato / Duplicate result")
+            observed.add(key)
+        counts = Counter(model for model, _, _ in observed)
+        if any(counts[model] != len(expected_cases) * repetitions for model in expected_set - thinking_disqualified):
+            raise GuidedError("partial_run", "Risultati dei casi selezionati incompleti / Incomplete selected case results")
     unexpected_incomplete = incomplete - thinking_disqualified
     if unexpected_incomplete:
         raise GuidedError("partial_run", "Il run contiene modelli incompleti non esclusi")
@@ -428,6 +446,7 @@ class GuidedOrchestrator:
     def _benchmark_command(
         self, profile: str, models: list[str], seed: int, output: Path,
         *, thinking: str | None = None, sandbox: str | None = None,
+        case_ids: tuple[str, ...] = (),
     ) -> list[str]:
         safe_models = [validate_model_name(model) for model in models]
         if not safe_models:
@@ -454,6 +473,7 @@ class GuidedOrchestrator:
             thinking if thinking is not None else self.config.defaults.thinking,
             "--sandbox",
             sandbox if sandbox is not None else self.config.defaults.sandbox,
+            *(f"--cases={case_id}" for case_id in case_ids),
         ]
 
     def _dashboard_command(self, run_directories: list[Path]) -> list[str]:

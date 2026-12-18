@@ -1,6 +1,6 @@
 # User Manual – LocalAgent Benchmark
 
-Version **0.18.0**. The quick path and `session` command queue models from different providers. See the [Colibrì setup](QUICK-START_LocalProviders.md#colibrì) and the [guide to comparing models with Unsloth](QUICK-START_Colibri-Unsloth.md).
+Version **0.19.0**. The quick path and `session` command queue models from different providers. See the [Colibrì setup](QUICK-START_LocalProviders.md#colibrì) and the [guide to comparing models with Unsloth](QUICK-START_Colibri-Unsloth.md).
 
 ## 1. Purpose
 
@@ -60,11 +60,13 @@ The theme follows the system, with a light/dark override in the selector. In dar
 
 Use the **Thinking** toggle to select `off` (off) or `medium` (on), and the **Sandbox** toggle to select `audit` without OS isolation (off) or `required` (on). `required` stops before a run when no applicable OS backend is available. The choices apply to every stage and are recorded in `guided-run.json`; they are not saved as permanent preferences. The dashboard's **Task details** lists models excluded at preflight for thinking observed with `off` or after workspace/network boundary violations separately from executed tasks. It shows the effective sandbox backend; exclusion alone does not prove an OS-level block.
 
-The funnel runs `smoke` on every selected model, consumes the official leaderboard order to promote up to four rankable models to `standard`, then up to two to `full`. A model with a failed task is excluded without stopping the others when the stage is complete and verifiable; a partial or incompatible stage still stops the funnel. The official dashboard then opens on the three distinct runs. The path never runs `showcase` or `results_dashboard`.
+In **Custom selection**, open **Tests**, read the descriptions, and choose **Use selection**. **Smoke**, **Standard**, and **Full** apply the cases configured for the corresponding profile. Check **Preliminary** on its own or alongside cases. The session runs the same cases on all selected models across providers and opens a dashboard listing cases and model outcomes. Preliminary produces descriptive measurements. Tournament promotes models between stages. From the CLI, run `python3 benchmark.py session --model ollama=LOCAL_ID --cases targeted_patch thinking_challenge`. Add `--preliminary` to include Preliminary, or use `--profile preliminary` to run it on its own. Repeat `--model` to add models. [Custom selection guide](QUICK-START_Guided.md#selezione-libera--custom-selection)
+
+**Tournament** runs `smoke` on every selected model, consumes the official leaderboard order to promote up to four rankable models to `standard`, then up to two to `full`. A model with a failed task is excluded without stopping the others when the stage is complete and verifiable; a partial or incompatible stage still stops the funnel. The official dashboard then opens on the three distinct runs. Tournament excludes `showcase` and `results_dashboard` from its profiles.
 
 `defaults.timeout_seconds` in `benchmark.json` limits **each task** (1,200 seconds, or 20 minutes, by default), not the complete funnel. The Pi contract, thinking preflight, and warmup have separate limits; the GUI shows the task limit before confirmation. On Windows, expiry stops the Pi/Node process tree and also bounds final output collection. For a shorter first test, select one model and set `defaults.timeout_seconds` before opening the GUI, or use `--timeout 300` from the CLI. Do not change configuration during a run.
 
-**Cancel** asks for confirmation, terminates the process tree, and retains diagnostic artifacts. Interrupted sessions are not resumed; fix the issue and create a new session. **Reopen dashboard** reuses one to four available runs from the latest session without rerunning models, including after restarting the GUI. Duration is not guaranteed. See [QUICK-START_Guided.md](QUICK-START_Guided.md) for platform behavior, configuration, troubleshooting, and privacy.
+**Cancel** asks for confirmation, terminates the process tree, and retains diagnostic artifacts. Interrupted sessions are not resumed; fix the issue and create a new session. **Reopen dashboard** reuses verified runs from the latest session without rerunning models, including after restarting the GUI. Duration is not guaranteed. See [QUICK-START_Guided.md](QUICK-START_Guided.md) for platform behavior, configuration, troubleshooting, and privacy.
 
 - `smoke` checks Pi/provider integration and basic tool calling.
 - `standard` covers a targeted patch, security hardening, validated configuration/i18n, and the exact multi-constraint `thinking_challenge` case.

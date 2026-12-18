@@ -6,6 +6,10 @@
     "it": "Pianificazione deterministica multi-vincolo",
     "en": "Deterministic multi-constraint planning"
   },
+  "description": {
+    "it": "Trova il gruppo di iniziative più vantaggioso rispettando budget, rischi, dipendenze e capacità dei team.",
+    "en": "Finds the most valuable set of initiatives within budget, risk, dependency, and team capacity limits."
+  },
   "category": "reasoning",
   "weight": 1.25,
   "paths": {

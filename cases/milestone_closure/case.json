@@ -6,6 +6,10 @@
     "it": "Chiusura milestone, versioning e disciplina Git",
     "en": "Milestone closure, versioning, and Git discipline"
   },
+  "description": {
+    "it": "Prepara la chiusura di una versione aggiornando il piano, la documentazione e i riferimenti di versione.",
+    "en": "Prepares a version for release by updating the plan, documentation, and version references."
+  },
   "category": "workflow",
   "weight": 0.75,
   "paths": {

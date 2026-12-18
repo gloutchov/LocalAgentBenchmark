@@ -1,6 +1,6 @@
 # Manuale utente – LocalAgent Benchmark
 
-Versione **0.18.0**. Il percorso rapido e il comando `session` accodano modelli di provider diversi. Vedere la [configurazione di Colibrì](QUICK-START_LocalProviders.md#colibrì) e la [guida al confronto con Unsloth](QUICK-START_Colibri-Unsloth.md).
+Versione **0.19.0**. Il percorso rapido e il comando `session` accodano modelli di provider diversi. Vedere la [configurazione di Colibrì](QUICK-START_LocalProviders.md#colibrì) e la [guida al confronto con Unsloth](QUICK-START_Colibri-Unsloth.md).
 
 ## 1. Scopo
 
@@ -60,11 +60,13 @@ Il tema segue il sistema, con override chiaro/scuro dal selettore. Nel tema scur
 
 Usare il toggle **Thinking** per scegliere `off` (spento) o `medium` (acceso), e il toggle **Sandbox** per scegliere `audit` senza isolamento OS (spento) o `required` (acceso). `required` interrompe l'avvio se il backend OS non è applicabile. Le scelte valgono per tutte le fasi e sono registrate in `guided-run.json`; non vengono salvate come preferenze permanenti. Nel **Dettaglio task** della dashboard, i modelli esclusi al preflight per thinking osservato con `off` o dopo violazioni dei confini workspace/rete compaiono in un elenco separato dalle task svolte. È indicato il backend sandbox effettivo; l'esclusione non prova da sola un blocco OS.
 
-Il funnel esegue `smoke` su tutti i selezionati, usa l'ordine della leaderboard ufficiale per promuovere al massimo i primi quattro a `standard`, poi al massimo i primi due a `full`. Un modello con task fallita viene escluso senza fermare gli altri quando la fase è completa e verificabile; una fase parziale o incompatibile ferma invece il percorso. Al termine la dashboard ufficiale si apre sui tre run distinti. Il percorso non esegue `showcase` né il caso `results_dashboard`.
+In **Selezione libera**, apri **Prove**, leggi le descrizioni e conferma le spunte con **Usa la selezione**. I pulsanti **Smoke**, **Standard** e **Full** applicano i casi del relativo profilo. Spunta **Preliminary** da solo o insieme ai casi. La sessione usa gli stessi casi per tutti i modelli selezionati, anche di provider diversi, e apre una dashboard con l’elenco dei casi e gli esiti per modello. Preliminary produce misure descrittive. Il Torneo applica le promozioni tra le sue fasi. Da CLI usa `python3 benchmark.py session --model ollama=ID_LOCALE --cases targeted_patch thinking_challenge`. Aggiungi `--preliminary` per includere Preliminary, oppure usa `--profile preliminary` per eseguirlo da solo. Ripeti `--model` per aggiungere altri modelli. [Guida alla selezione libera](QUICK-START_Guided.md#selezione-libera--custom-selection)
+
+Il **Torneo** esegue `smoke` su tutti i selezionati, usa l'ordine della leaderboard ufficiale per promuovere al massimo i primi quattro a `standard`, poi al massimo i primi due a `full`. Un modello con task fallita viene escluso senza fermare gli altri quando la fase è completa e verificabile; una fase parziale o incompatibile ferma invece il percorso. Al termine la dashboard ufficiale si apre sui tre run distinti. Il Torneo esclude `showcase` e il caso `results_dashboard` dai suoi profili.
 
 `defaults.timeout_seconds` in `benchmark.json` limita **ogni task** (1.200 secondi, cioè 20 minuti, per default), non l'intero funnel. Il controllo Pi, il preflight thinking e il warmup hanno limiti separati; la GUI mostra il valore task prima della conferma. Su Windows, alla scadenza il runner chiude l'albero dei processi Pi/Node e limita anche la raccolta finale dell'output. Per un primo test più breve, selezionare un solo modello e impostare `defaults.timeout_seconds` prima di aprire la GUI, oppure usare `--timeout 300` da CLI. Non cambiare la configurazione durante un run.
 
-**Annulla** termina il gruppo di processi dopo conferma e conserva gli artefatti. Una sessione interrotta non è ripresa: risolvere il problema e crearne una nuova. **Riapri dashboard** riutilizza invece da uno a quattro run disponibili dell'ultima sessione senza rieseguire i modelli, anche dopo il riavvio della GUI. La durata non è garantita. Procedura completa, comportamento per piattaforma e privacy: [QUICK-START_Guided.md](QUICK-START_Guided.md).
+**Annulla** termina il gruppo di processi dopo conferma e conserva gli artefatti. Una sessione interrotta non è ripresa: risolvere il problema e crearne una nuova. **Riapri dashboard** riutilizza i run verificati dell’ultima sessione senza rieseguire i modelli, anche dopo il riavvio della GUI. La durata non è garantita. Procedura completa, comportamento per piattaforma e privacy: [QUICK-START_Guided.md](QUICK-START_Guided.md).
 
 ### Confronto rapido
 

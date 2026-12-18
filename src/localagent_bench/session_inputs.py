@@ -19,6 +19,7 @@ from .integrity import (
 )
 
 SESSION_PREFIX = "guided-multi-"
+CUSTOM_PROFILE = "custom"
 CONTEXT_NAME = "benchmark-context"
 MANIFEST_NAME = "snapshot.json"
 PRELIMINARY_POLICY_NAME = "PRELIMINARY_POLICY.snapshot.md"
@@ -26,10 +27,12 @@ PRELIMINARY_POLICY_NAME = "PRELIMINARY_POLICY.snapshot.md"
 
 def freeze_session_inputs(
     config: BenchmarkConfig, session: Path, profiles: tuple[str, ...], execution_policy: str,
+    *, case_ids: tuple[str, ...] | None = None,
 ) -> str:
-    cases = [config.cases[case_id] for case_id in dict.fromkeys(
+    selected = case_ids if case_ids is not None else dict.fromkeys(
         case_id for profile in profiles for case_id in config.profiles[profile]
-    )]
+    )
+    cases = [config.cases[case_id] for case_id in selected]
     extra_paths = (config.preliminary.suite,) if "preliminary" in profiles else ()
     require_clean_inputs(config.root, cases, extra_paths)
     context = session / CONTEXT_NAME

@@ -4,6 +4,10 @@ Usa `python3 dashboard.py --session results/guided-multi-…/guided-run.json` pe
 
 Use `python3 dashboard.py --session results/guided-multi-…/guided-run.json` to reopen a session. Its summary shows each stage outcome, including providers that produced no run. The model filter distinguishes provider and model ID. Explicit loading time appears in run details, and manual waits appear in the session summary. Schema 5 exports include provider, session ID, and loading time, and older exports remain readable.
 
+Le sessioni in **Selezione libera** mostrano nel riepilogo gli ID dei casi confermati e Preliminary, se selezionato. Le misure Preliminary compaiono anche nella sezione dedicata. Le task e i punteggi usano il profilo `custom`, fuori dal funnel. Per rivedere la selezione completa usa **Riapri dashboard** o `--session` con il manifesto originale.
+
+**Custom selection** sessions list the confirmed case IDs and optional Preliminary in the session summary. Preliminary measurements also appear in their own section. Tasks and scores use the `custom` profile, outside the funnel. To review the full selection, use **Reopen dashboard** or `--session` with the original manifest.
+
 Questa guida riguarda la dashboard mantenuta dal progetto in `dashboard/`. La dashboard candidata costruita dai modelli nel profilo `showcase` è invece una prova separata: un risultato da valutare, non l'interfaccia ufficiale.
 
 This guide covers the project-maintained dashboard in `dashboard/`. The candidate dashboard built by models in the `showcase` profile is a separate test outcome, not the official interface.

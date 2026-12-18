@@ -9,6 +9,8 @@
   const STRINGS = {
     it: {
       session_heading: "Sessione multiprovider",
+      session_custom_heading: "Selezione libera",
+      session_cases: "Prove selezionate",
       provider: "Provider",
       session_wait: "Attesa caricamento manuale",
       session_load: "Tempo di caricamento",
@@ -197,6 +199,8 @@
     },
     en: {
       session_heading: "Multi-provider session",
+      session_custom_heading: "Custom selection",
+      session_cases: "Selected tests",
       provider: "Provider",
       session_wait: "Manual loading wait",
       session_load: "Model loading time",

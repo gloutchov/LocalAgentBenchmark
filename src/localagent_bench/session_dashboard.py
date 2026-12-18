@@ -5,10 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from .case_sdk import safe_case_id
 from .dashboard_app import DashboardAppError, resolve_run_directories
 from .dashboard_data import PROVIDERS, PUBLIC_CASE_ID, SESSION_ID, _number, build_dashboard_data
 from .guided import MANIFEST_NAME, GuidedError, _read_object
 from .colibri_protocol import valid_model_id
+from .session_inputs import CUSTOM_PROFILE
 
 PHASE_STATUSES = ("completed", "excluded", "cancelled", "failed")
 REASONS = ("model_wait_timeout", "model_unavailable", "provider_or_preflight_failed",
@@ -52,7 +54,28 @@ def load_session_dashboard(path: Path, *, root: Path, results: Path) -> tuple[di
     dataset = build_dashboard_data(runs)
     if any(run.get("session_id") != identity for run in dataset["runs"]):
         raise DashboardAppError("Identità sessione incoerente / Session identity mismatch")
-    return dataset, {"id": identity, "status": status, "phases": _public_phases(phases)}
+    public = {"id": identity, "status": status, "phases": _public_phases(phases)}
+    settings = manifest.get("settings")
+    if isinstance(settings, dict) and "case_ids" in settings:
+        cases = settings["case_ids"]
+        profiles = settings.get("profiles")
+        preliminary = isinstance(profiles, list) and "preliminary" in profiles
+        expected = (["preliminary"] if preliminary else []) + ([CUSTOM_PROFILE] if cases else [])
+        if (not isinstance(cases, list) or not expected or profiles != expected
+                or any(not isinstance(case, str) or not safe_case_id(case) for case in cases)
+                or len(cases) != len(set(cases)) or any(run["profile"] not in expected for run in dataset["runs"])):
+            raise DashboardAppError("Selezione casi non valida / Invalid case selection")
+        try:
+            for run in runs:
+                recorded = _read_object(run / "run.json", root=root)
+                expected_cases = [] if recorded.get("profile") == "preliminary" else cases
+                if recorded.get("cases") != expected_cases:
+                    raise DashboardAppError("Selezione casi incoerente / Case selection mismatch")
+        except GuidedError as exc:
+            raise DashboardAppError("Run di sessione non valido / Invalid session run") from exc
+        public["case_ids"] = cases
+        public["preliminary"] = preliminary
+    return dataset, public
 
 
 def _public_phases(phases: list[Any]) -> list[dict]:
