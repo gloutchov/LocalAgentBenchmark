@@ -1,4 +1,4 @@
-"""Tkinter interface for the guided benchmark funnel."""
+"""Tkinter interface for guided benchmark runs."""
 
 from __future__ import annotations
 
@@ -16,8 +16,10 @@ from typing import Any
 
 from .config import BenchmarkConfig, ConfigError, load_config, select_provider
 from .guided import GuidedError, GuidedOrchestrator, discover_provider_catalog, find_latest_manifest
+from .guided_case_picker import choose_cases
 from .guided_process import prepare_pi_path
 from .multi_provider import ModelSelection, MultiProviderSession, declared_models
+from .session_inputs import CUSTOM_PROFILE
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -55,7 +57,20 @@ THEME_PALETTES = {
 TEXT = {
     "it": {
         "title": "LocalAgent Benchmark · Percorso rapido",
-        "subtitle": "Confronta i modelli locali con il funnel smoke → standard → full.",
+        "subtitle": "Confronta i modelli locali scegliendo come eseguire il benchmark.",
+        "run_mode": "Modalità",
+        "tournament_mode": "Torneo",
+        "custom_mode": "Selezione libera",
+        "case_picker": "Scegli i casi",
+        "case_button": "Casi ({count})…",
+        "case_presets": "Selezioni rapide",
+        "case_count": "Casi selezionati {count}",
+        "case_clear": "Deseleziona",
+        "case_apply": "Usa la selezione",
+        "choose_cases": "Seleziona almeno un caso.",
+        "confirm_custom": "Eseguire {count} casi su {models} modelli ({providers})?\n\n{cases}",
+        "case_more": "e altri {count}",
+        "custom_settings_line": "Thinking {thinking} · sandbox {sandbox} · timeout {timeout}s · warmup {warmup}",
         "language": "Lingua",
         "theme": "Tema",
         "auto": "Automatico",
@@ -128,7 +143,20 @@ TEXT = {
     },
     "en": {
         "title": "LocalAgent Benchmark · Quick path",
-        "subtitle": "Compare local models through the smoke → standard → full funnel.",
+        "subtitle": "Compare local models using the benchmark mode you choose.",
+        "run_mode": "Mode",
+        "tournament_mode": "Tournament",
+        "custom_mode": "Custom selection",
+        "case_picker": "Choose cases",
+        "case_button": "Cases ({count})…",
+        "case_presets": "Presets",
+        "case_count": "Selected cases {count}",
+        "case_clear": "Clear selection",
+        "case_apply": "Use selection",
+        "choose_cases": "Select at least one case.",
+        "confirm_custom": "Run {count} cases on {models} models ({providers})?\n\n{cases}",
+        "case_more": "and {count} more",
+        "custom_settings_line": "Thinking {thinking} · sandbox {sandbox} · timeout {timeout}s · warmup {warmup}",
         "language": "Language",
         "theme": "Theme",
         "auto": "Automatic",
@@ -454,6 +482,8 @@ class GuidedWindow:
         )
         self.language_choice = tk.StringVar(value=preferences.get("language", "auto"))
         self.theme_choice = tk.StringVar(value=preferences.get("theme", "auto"))
+        self.mode_choice = tk.StringVar(value="tournament")
+        self.selected_case_ids = self.config.profiles["smoke"]
         self.preliminary_enabled = tk.BooleanVar(value=self.orchestrator.guided.preliminary)
         self.phase_total = 4 if self.preliminary_enabled.get() else 3
         self.thinking_enabled = tk.BooleanVar(value=self.config.defaults.thinking != "off")
@@ -557,10 +587,21 @@ class GuidedWindow:
 
         self.settings_frame = ttk.LabelFrame(outer, padding=12)
         self.settings_frame.grid(row=3, column=0, sticky="ew", pady=10)
+        mode_bar = ttk.Frame(self.settings_frame)
+        mode_bar.pack(fill="x", pady=(0, 6))
+        self.mode_label = ttk.Label(mode_bar)
+        self.mode_label.pack(side="left", padx=(0, 8))
+        self.tournament_mode = ttk.Radiobutton(mode_bar, variable=self.mode_choice, value="tournament",
+                                               command=self._render_settings)
+        self.tournament_mode.pack(side="left", padx=(0, 10))
+        self.custom_mode = ttk.Radiobutton(mode_bar, variable=self.mode_choice, value=CUSTOM_PROFILE,
+                                           command=self._render_settings)
+        self.custom_mode.pack(side="left", padx=(0, 10))
+        self.case_picker = ttk.Button(mode_bar, command=self._pick_cases)
+
         toggles = ttk.Frame(self.settings_frame)
         toggles.pack(fill="x")
         self.preliminary_toggle = ttk.Checkbutton(toggles, variable=self.preliminary_enabled)
-        self.preliminary_toggle.pack(anchor="w", pady=(0, 6))
         self.thinking_toggle = ttk.Checkbutton(
             toggles, variable=self.thinking_enabled, command=self._render_settings
         )
@@ -607,8 +648,9 @@ class GuidedWindow:
         style.configure("TLabelframe", background=palette["background"], foreground=palette["foreground"], bordercolor=palette["border"])
         style.configure("TLabelframe.Label", background=palette["background"], foreground=palette["accent"])
         style.configure("TLabel", background=palette["background"], foreground=palette["foreground"])
-        style.configure("TCheckbutton", background=palette["background"], foreground=palette["foreground"])
-        style.map("TCheckbutton", background=[("active", palette["background"])], foreground=[("disabled", palette["muted"])])
+        for control in ("TCheckbutton", "TRadiobutton"):
+            style.configure(control, background=palette["background"], foreground=palette["foreground"])
+            style.map(control, background=[("active", palette["background"])], foreground=[("disabled", palette["muted"])])
         style.configure(
             "TCombobox",
             background=palette["surface"],
@@ -722,6 +764,9 @@ class GuidedWindow:
         self.none_button.configure(text=self.text("select_none"))
         self.refresh_button.configure(text=self.text("refresh"))
         self.settings_frame.configure(text=self.text("settings"))
+        self.mode_label.configure(text=self.text("run_mode"))
+        self.tournament_mode.configure(text=self.text("tournament_mode"))
+        self.custom_mode.configure(text=self.text("custom_mode"))
         self.preliminary_toggle.configure(text=self.text("preliminary_toggle"))
         self.thinking_toggle.configure(text=self.text("thinking_toggle"))
         self.sandbox_toggle.configure(text=self.text("sandbox_toggle"))
@@ -753,6 +798,9 @@ class GuidedWindow:
         self.refresh_button.configure(state="disabled" if self.detecting else normal)
         self.all_button.configure(state=normal)
         self.none_button.configure(state=normal)
+        self.tournament_mode.configure(state=normal)
+        self.custom_mode.configure(state=normal)
+        self.case_picker.configure(state=normal)
         self.preliminary_toggle.configure(state=normal if self.config.preliminary is not None and "preliminary" in self.config.profiles else "disabled")
         self.thinking_toggle.configure(state=normal)
         self.sandbox_toggle.configure(state=normal)
@@ -802,7 +850,23 @@ class GuidedWindow:
 
         threading.Thread(target=work, daemon=True).start()
 
+    def _pick_cases(self) -> None:
+        selected = choose_cases(self.root, self.config, self.selected_case_ids,
+                                language=self.language, text=self.text, palette=THEME_PALETTES[self.theme])
+        if selected is not None:
+            self.selected_case_ids = selected
+            self._render_settings()
+
     def _render_settings(self) -> None:
+        custom = self.mode_choice.get() == CUSTOM_PROFILE
+        if custom:
+            self.preliminary_toggle.pack_forget()
+            self.case_picker.configure(text=self.text("case_button", count=len(self.selected_case_ids)))
+            self.case_picker.pack(side="left")
+        else:
+            self.case_picker.pack_forget()
+            if not self.preliminary_toggle.winfo_manager():
+                self.preliminary_toggle.pack(before=self.thinking_toggle, anchor="w", pady=(0, 6))
         settings = self.orchestrator.settings_summary(
             thinking="medium" if self.thinking_enabled.get() else "off",
             sandbox="required" if self.sandbox_enabled.get() else "audit",
@@ -812,7 +876,7 @@ class GuidedWindow:
         ))
         self.settings_var.set(
             self.text(
-                "settings_line",
+                "custom_settings_line" if custom else "settings_line",
                 thinking=settings["thinking"],
                 sandbox=settings["sandbox"],
                 timeout=settings["timeout_seconds"],
@@ -925,7 +989,19 @@ class GuidedWindow:
             messagebox.showwarning(self.text("confirm_title"), self.text("choose_model"), parent=self.root)
             return
         kinds = list(dict.fromkeys(model["provider"] for model in models))
-        if len(kinds) > 1:
+        custom = self.mode_choice.get() == CUSTOM_PROFILE
+        case_ids = self.selected_case_ids if custom else None
+        if custom:
+            if not case_ids:
+                messagebox.showwarning(self.text("confirm_title"), self.text("choose_cases"), parent=self.root)
+                return
+            case_summary = ", ".join(case_ids[:8])
+            if len(case_ids) > 8:
+                case_summary += " " + self.text("case_more", count=len(case_ids) - 8)
+            confirmation = self.text("confirm_custom", count=len(case_ids), models=len(models),
+                                     providers=", ".join(PROVIDER_NAMES[kind] for kind in kinds), cases=case_summary)
+            orchestrator = MultiProviderSession(self.orchestrator)
+        elif len(kinds) > 1:
             confirmation = self.text("confirm_multi", providers=", ".join(PROVIDER_NAMES[kind] for kind in kinds))
             orchestrator = MultiProviderSession(self.orchestrator)
         else:
@@ -946,8 +1022,8 @@ class GuidedWindow:
         thinking_mode = "medium" if self.thinking_enabled.get() else "off"
         sandbox_mode = "required" if self.sandbox_enabled.get() else "audit"
 
-        include_preliminary = self.preliminary_enabled.get()
-        self.phase_total = 4 if include_preliminary else 3
+        include_preliminary = None if custom else self.preliminary_enabled.get()
+        self.phase_total = 1 if custom else 4 if include_preliminary else 3
         self.progress.configure(maximum=self.phase_total)
 
         def work() -> None:
@@ -956,7 +1032,7 @@ class GuidedWindow:
                                 preliminary=include_preliminary, callback=self.events.put)
                 if isinstance(orchestrator, MultiProviderSession):
                     selected = [ModelSelection(model["provider"], model["name"]) for model in models]
-                    manifest = orchestrator.run(selected, **settings)
+                    manifest = orchestrator.run(selected, cases=case_ids, **settings)
                 else:
                     manifest = orchestrator.run([m["name"] for m in models], self.discoveries[kinds[0]], **settings)
             except GuidedError as exc:
@@ -1022,7 +1098,8 @@ class GuidedWindow:
                     reason = exclusions.get(model) or row.get("reason") or row["status"]
                     key = f"stage_{reason}"
                     label = self.text(key if key in TEXT[self.language] else "stage_excluded")
-                    lines.append(f"{provider} · {row['profile']} · {model} · {label}")
+                    profile = self.text("custom_mode") if row["profile"] == CUSTOM_PROFILE else row["profile"]
+                    lines.append(f"{provider} · {profile} · {model} · {label}")
             messagebox.showinfo(self.text("summary"), "\n".join(lines), parent=self.root)
         else:
             messagebox.showinfo(self.text("summary"), _summary(payload), parent=self.root)
@@ -1050,7 +1127,7 @@ class GuidedWindow:
                     "multi_running" if "provider" in event else "running",
                     index=event["index"], total=event["total"],
                     provider=PROVIDER_NAMES.get(event.get("provider"), ""),
-                    profile=event["profile"],
+                    profile=self.text("custom_mode") if event["profile"] == CUSTOM_PROFILE else event["profile"],
                     count=len(event["models"]),
                 )
             )

@@ -531,6 +531,8 @@
     const panel = document.getElementById("session-panel");
     const results = document.getElementById("session-results");
     const rows = session ? session.phases : [];
+    const cases = Array.isArray(session?.case_ids) ? session.case_ids : [];
+    document.getElementById("session-heading").textContent = t(cases.length ? "session_custom_heading" : "session_heading");
     panel.hidden = rows.length === 0;
     document.getElementById("funnel-panel").hidden = view.runs.length > 0 && view.runs.every((run) => run.session_id);
     if (!rows.length) {
@@ -561,7 +563,12 @@
       values.forEach((value) => line.append(element("td", "", value)));
     });
     wrapper.append(table);
-    results.replaceChildren(element("p", "", t(`session_${session.status}`)), wrapper);
+    const summary = element("p", "", t(`session_${session.status}`));
+    results.replaceChildren(summary);
+    if (cases.length) {
+      results.append(element("p", "session-cases", `${t("session_cases")} ${cases.join(", ")}`));
+    }
+    results.append(wrapper);
   }
 
   function renderRuns(view) {

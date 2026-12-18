@@ -59,21 +59,21 @@ La finestra esegue i controlli equivalenti a `doctor`, rileva i modelli dal prov
 
 - nome, dimensione e capability thinking nota dei modelli locali;
 - modelli selezionati, inizialmente tutti;
-- profili `smoke` → `standard` → `full` e limiti `4` → `2`;
+- scelta tra **Torneo** (profili `smoke` → `standard` → `full`, limiti `4` → `2`) e **Selezione libera**;
 - due toggle per scegliere thinking `off`/`medium` e sandbox `audit`/`required`, più timeout e warmup da `benchmark.json`;
 - un avviso che la durata dipende da modelli, hardware e casi e non è garantita.
 
 Fare clic sull'intestazione modello, dimensione o thinking per ordinare la tabella; un secondo clic inverte l'ordine e la freccia mostra la direzione attiva. La selezione resta invariata durante il riordino.
 
-Il toggle **Thinking** spento richiede `off`, acceso richiede `medium`; non c'è fallback automatico. Il toggle **Sandbox** spento usa solo l'audit senza isolamento OS; acceso richiede un backend OS applicabile e interrompe l'avvio se manca. Le scelte sono mostrate prima della conferma, valgono per tutte e tre le fasi e vengono registrate nel manifesto. Nella dashboard, **Dettaglio task** elenca separatamente i modelli esclusi prima delle task per thinking osservato con `off` e quelli esclusi dopo tentativi fuori workspace/rete o altre violazioni; la riga indica se la sandbox OS era applicata. Un'esclusione non dimostra da sola che il sistema operativo abbia bloccato l'azione.
+Il toggle **Thinking** spento richiede `off`, acceso richiede `medium`; non c'è fallback automatico. Il toggle **Sandbox** spento usa solo l'audit senza isolamento OS; acceso richiede un backend OS applicabile e interrompe l'avvio se manca. Le scelte sono mostrate prima della conferma, valgono per tutta la sessione e vengono registrate nel manifesto. Nella dashboard, **Dettaglio task** elenca separatamente i modelli esclusi prima delle task per thinking osservato con `off` e quelli esclusi dopo tentativi fuori workspace/rete o altre violazioni; la riga indica se la sandbox OS era applicata. Un'esclusione non dimostra da sola che il sistema operativo abbia bloccato l'azione.
 
-The window performs the equivalent of `doctor`, detects models from the configured provider, and displays the selected models, funnel, promotion limits, thinking mode, sandbox, timeout, warmup, and an explicit duration warning. Click the model, size, or thinking column heading to sort it; a second click reverses the order and the arrow shows the active direction. Selection is preserved while sorting. The benchmark starts only after confirmation.
+The window performs the equivalent of `doctor`, detects models from the configured provider, and displays the selected models, Tournament or Custom selection, thinking mode, sandbox, timeout, and warmup. Click the model, size, or thinking column heading to sort it; a second click reverses the order and the arrow shows the active direction. Selection is preserved while sorting. The benchmark starts only after confirmation.
 
 Il timeout mostrato è per **singola task** (`defaults.timeout_seconds`, default 1.200 secondi), non per l'intera sessione; controllo Pi, preflight e warmup hanno limiti propri. Per limitare un primo test, selezionare un modello e ridurre il valore in `benchmark.json` prima di aprire la GUI. Su Windows, alla scadenza vengono terminati anche i processi Pi/Node figli e l'attesa dell'output è limitata; AppContainer `required` concede al watchdog esterno fino a 300 secondi aggiuntivi.
 
 The displayed timeout is **per task** (`defaults.timeout_seconds`, 1,200 seconds by default), not for the whole session; the Pi contract, preflight, and warmup have their own limits. For a shorter first test, select one model and lower this setting in `benchmark.json` before starting the GUI. On Windows, expiry also terminates Pi/Node child processes and bounds output collection; `required` AppContainer allows the outer watchdog up to 300 additional seconds.
 
-The **Thinking** toggle selects `off` or `medium` without automatic fallback. The **Sandbox** toggle selects audit only, without OS isolation, or `required`, which stops before a run if no applicable OS backend is available. Both choices apply to all three stages and are recorded in the session manifest. In the dashboard, **Task details** lists preflight thinking exclusions and workspace/network integrity exclusions separately from executed tasks, with the effective sandbox status. An exclusion alone does not prove that the OS blocked the action.
+The **Thinking** toggle selects `off` or `medium` without automatic fallback. The **Sandbox** toggle selects audit only, without OS isolation, or `required`, which stops before a run if no applicable OS backend is available. Both choices apply to the entire session and are recorded in the session manifest. In the dashboard, **Task details** lists preflight thinking exclusions and workspace/network integrity exclusions separately from executed tasks, with the effective sandbox status. An exclusion alone does not prove that the OS blocked the action.
 
 Lingua e tema seguono il sistema per default. Gli override vengono salvati soltanto in `.localagent-benchmark/guided-preferences.json`, dentro la root e ignorato da Git.
 
@@ -82,6 +82,29 @@ Language and theme follow the operating system by default. Overrides are stored 
 Nel tema scuro, i selettori di lingua e tema, i modelli selezionati, i pulsanti disabilitati e la barra di avanzamento usano colori coordinati con contrasto leggibile. La barra avanza per le task completate all'interno di ogni fase e arriva al termine della fase dopo la verifica degli artefatti.
 
 In dark mode, the language and theme selectors, selected models, disabled buttons, and progress bar use readable contrasting colors. The bar advances for completed tasks within each stage and reaches the stage boundary after its artifacts are validated.
+
+## Selezione libera / Custom selection
+
+1. Scegli i modelli e seleziona **Selezione libera**. Apri **Casi**.
+2. Spunta uno o più casi. **Smoke**, **Standard** e **Full** impostano le checkbox dai profili di `benchmark.json`. Puoi modificare ogni spunta. Usa `Tab` per spostarti e `Spazio` per cambiare la selezione.
+3. Seleziona **Usa la selezione**. Avvia il percorso e controlla i casi e i provider nella conferma. La coda usa gli stessi casi su ogni modello idoneo. La dashboard mostra l’elenco selezionato e gli esiti. Preliminary e le promozioni si applicano al Torneo.
+
+1. Choose models and select **Custom selection**. Open **Cases**.
+2. Check one or more cases. **Smoke**, **Standard**, and **Full** set the checkboxes from the profiles in `benchmark.json`. Adjust any checkbox with `Tab` and `Space`.
+3. Choose **Use selection**. Start the session and review cases and providers in the confirmation. The queue runs the same cases on each eligible model. The dashboard lists the selection and outcomes. Preliminary and promotions apply to Tournament.
+
+Lo stesso flusso è disponibile da CLI per uno o più modelli. Sostituisci gli ID di esempio con quelli del tuo catalogo.
+
+The CLI offers the same workflow with one or more models. Replace the example model IDs with your own.
+
+```sh
+python3 benchmark.py session --model ollama=local-coder --cases targeted_patch thinking_challenge
+python3 benchmark.py session --model ollama=local-coder --model lmstudio=local/coder --cases thinking_challenge --seed 20
+```
+
+Il manifesto `guided-run.json` registra la selezione e lo snapshot condiviso. Un modello temporaneamente indisponibile rimane visibile tra gli esiti. Se lo snapshot cambia, la sessione si interrompe. **Riapri dashboard** rilegge gli esiti disponibili.
+
+The `guided-run.json` manifest records the selection and shared snapshot. An unavailable model remains visible in the outcomes. A snapshot change aborts the session. **Reopen dashboard** reads the available outcomes.
 
 ## Selezione e risultati / Selection and results
 
@@ -131,9 +154,9 @@ Profiles must remain in the listed order, promotion limits must be descending po
 
 ## Cosa non esegue / What it does not run
 
-Il percorso rapido non esegue mai `showcase`, non apre il caso `results_dashboard`, non chiede ai modelli di creare una dashboard e non modifica la fixture congelata della finalissima. Riduce il lavoro sui modelli meno promettenti, ma non cambia formula, tie-break, preflight, snapshot, sandbox, audit, warmup o scoring.
+Il Torneo usa soltanto smoke, standard, full e l’eventuale Preliminary. La Selezione libera usa i casi confermati. I due flussi applicano gli stessi controlli su preflight, snapshot, sandbox, audit, warmup e scoring. La fixture della finalissima resta soggetta ai controlli degli input tracciati.
 
-The quick path never runs `showcase`, never selects `results_dashboard`, never asks models to build a dashboard, and never changes the frozen showcase fixture. It saves work on less promising models without changing scoring or controls.
+Tournament uses smoke, standard, full and optional Preliminary. Custom selection uses the confirmed cases. Both apply the same preflight, snapshot, sandbox, audit, warmup, and scoring checks. The showcase fixture remains subject to tracked-input checks.
 
 ## Risoluzione problemi / Troubleshooting
 

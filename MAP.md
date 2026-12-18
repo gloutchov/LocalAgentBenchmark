@@ -67,8 +67,9 @@
 │   ├── guided.py                   # stato funnel, validazione, manifesto e promozioni
 │   ├── multi_provider.py       # coda di sessione, modello residente, promozione e manifesto
 │   ├── session_inputs.py       # snapshot condiviso e verifica delle sorgenti
-│   ├── session_dashboard.py    # riepilogo pubblico da manifesto esplicito
+│   ├── session_dashboard.py    # casi ed esiti pubblici da manifesto esplicito
 │   ├── guided_process.py           # processi senza shell, cancellazione e dashboard child
+│   ├── guided_case_picker.py       # checkbox, preset e selezione da tastiera
 │   ├── guided_ui.py                # GUI bilingue, temi accessibili, avanzamento task e riapertura dashboard
 │   ├── dashboard_data.py           # whitelist, esclusioni sintetiche, coorti e funnel smoke/standard/full
 │   ├── dashboard_app.py            # discovery run, snapshot e server statico loopback in memoria

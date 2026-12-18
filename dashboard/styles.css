@@ -1356,3 +1356,7 @@ noscript {
 @media (max-width: 44rem) { .preliminary-charts { grid-template-columns: minmax(0, 1fr); } }
 
 .preliminary-chart-scale { display: flex; justify-content: space-between; margin-top: 0.5rem; color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+
+.session-cases {
+  overflow-wrap: anywhere;
+}

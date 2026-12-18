@@ -72,6 +72,12 @@ Generated policies are stored as UTF-8 bytes with their original line endings. T
 
 La dashboard su loopback legge un manifesto esplicito confinato alla propria directory risultati e trasmette solo provider, ID, fasi, codici di esito e tempi autorizzati. L'export `dashboard-data` continua a leggere soltanto `run.json` e `report.json`. / The loopback dashboard reads an explicit manifest confined to its results directory and serves only allowlisted providers, IDs, stages, outcome codes, and timings. The `dashboard-data` export continues to read only `run.json` and `report.json`.
 
+### Selezione libera / Custom selection
+
+La sessione accetta soltanto gli ID dei casi configurati. Verifica gli input tracciati selezionati prima di creare lo snapshot comune e passa gli ID ai processi come argomenti strutturati. Il runner verifica nuovamente origine e hash. Il riepilogo della dashboard convalida gli ID confrontandoli con i run disponibili e trasmette solo ID, profilo ed esiti autorizzati. Prompt, fixture e risposte raw restano negli artefatti locali. L’export `dashboard-data` continua a ricavare le task dai soli `run.json` e `report.json` supportati.
+
+The session accepts configured case IDs and verifies the selected tracked inputs before creating a shared snapshot. It passes IDs as structured subprocess arguments. The runner rechecks origin and hashes. The dashboard session summary checks the IDs against the available runs and serves only approved IDs, profile, and outcomes. Prompts, fixtures, and raw responses remain in local artifacts. The `dashboard-data` export still reads only supported `run.json` and `report.json` artifacts.
+
 ### Colibrì: gateway e provenienza / gateway and provenance
 
 Colibrì riusa il gateway host su destinazione HTTP loopback fissa. Il riferimento alla credenziale è opzionale. Il gateway inoltra discovery e chat, ammette soltanto funzioni client, verifica ID e finestra residente prima della generazione e impone `reasoning_effort: "none"` come requisito e `context_compaction: "off"`. Le modalità attive prive di attestazione del livello effettivo non possono entrare in classifica. Il gateway non è un isolamento del processo server. Il server controlla la cache KV e le eventuali scritture o log del proprio runtime.

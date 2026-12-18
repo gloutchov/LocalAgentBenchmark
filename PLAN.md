@@ -1,6 +1,6 @@
 # Piano di sviluppo / Development Plan
 
-Versione corrente / Current version: **0.18.0**.
+Versione in sviluppo / Development version: **0.19.0**. Ultima release / Latest release: **0.18.0**.
 
 ## Piano esecutivo corrente / Current execution plan
 
@@ -21,7 +21,7 @@ Versione corrente / Current version: **0.18.0**.
 
 ### M20 – Selezione libera nel Percorso Rapido / Custom selection in the guided launcher
 
-- **Stato / Status** — Pianificata dopo C19 / Planned after C19.
+- **Stato / Status** — In sviluppo / In progress.
 - **Branch e versione / Branch and version** — `milestone/20-guided-custom-selection`, `+0.1.0` → `0.19.0`, checkpoint `milestone/C20`.
 - **Obiettivo** — Scegliere uno o più casi con checkbox. Usare Smoke, Standard e Full come selezioni predefinite, mantenendo disponibile il Torneo.
 - **Attività e accettazione** — Eseguire la stessa selezione su ogni modello idoneo, anche da provider diversi. La sessione personalizzata procede senza promozioni e registra i casi selezionati nel manifesto e nella dashboard. Verificare CLI, tastiera, accessibilità e regressioni nel Torneo.

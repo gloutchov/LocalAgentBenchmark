@@ -62,7 +62,7 @@ def _parser() -> argparse.ArgumentParser:
     run = subparsers.add_parser("run", help="Esegue il benchmark")
     run.add_argument("--profile", default="standard", help="Profilo da eseguire")
     run.add_argument("--models", nargs="+", help="Modelli locali (default dalla configurazione)")
-    run.add_argument("--cases", nargs="+", help="Casi specifici, ignorando il profilo")
+    run.add_argument("--cases", nargs="+", action="extend", help="Casi specifici, ignorando il profilo")
     run.add_argument("--repetitions", type=int, help="Ripetizioni per modello/caso")
     run.add_argument("--timeout", type=int, help="Timeout di ogni task in secondi")
     run.add_argument(
@@ -85,7 +85,10 @@ def _parser() -> argparse.ArgumentParser:
 
     session = subparsers.add_parser("session", help="Esegue una sessione su più provider locali / Run across local providers")
     session.add_argument("--model", action="append", required=True, metavar="PROVIDER=MODEL")
-    session.add_argument("--profile", help="Un solo profilo (default: percorso guidato) / One profile (default: guided funnel)")
+    selection = session.add_mutually_exclusive_group()
+    selection.add_argument("--profile", help="Un solo profilo (default: torneo) / One profile (default: tournament)")
+    selection.add_argument("--cases", nargs="+", action="extend", metavar="ID",
+                           help="Casi da eseguire su tutti i modelli selezionati / Cases for every selected model")
     session.add_argument("--preliminary", action=argparse.BooleanOptionalAction, default=None)
     session.add_argument("--thinking", choices=THINKING_LEVELS)
     session.add_argument("--sandbox", choices=SANDBOX_MODES)
@@ -147,7 +150,7 @@ def _print_doctor(payload: dict) -> None:
 
 
 def _run_session(config, args: argparse.Namespace) -> int:
-    if args.provider or (args.profile and args.preliminary is not None):
+    if args.provider or ((args.profile or args.cases) and args.preliminary is not None):
         raise ConfigError("session usa --model PROVIDER=MODEL; --preliminary vale per il funnel / "
                           "session uses --model PROVIDER=MODEL; --preliminary applies to the funnel")
     session = MultiProviderSession(GuidedOrchestrator(config, args.config))
@@ -187,7 +190,7 @@ def _run_session(config, args: argparse.Namespace) -> int:
         [ModelSelection.parse(value) for value in args.model],
         thinking=args.thinking, sandbox=args.sandbox, preliminary=args.preliminary,
         profile=args.profile, seed=args.seed, open_dashboard=not args.no_open,
-        callback=progress, wait_for_manual=interactive,
+        callback=progress, wait_for_manual=interactive, cases=args.cases,
     )
     print(f"Sessione / Session: {manifest}")
     return 1 if json.loads(manifest.read_text(encoding="utf-8"))["status"] == "partial" else 0

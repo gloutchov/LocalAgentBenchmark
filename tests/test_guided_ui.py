@@ -134,6 +134,7 @@ class GuidedUiTests(unittest.TestCase):
         window.thinking_enabled = Mock(**{"get.return_value": False})
         window.sandbox_enabled = Mock(**{"get.return_value": True})
         window.preliminary_enabled = Mock(**{"get.return_value": True})
+        window.mode_choice = Mock(**{"get.return_value": "tournament"})
         window._set_busy = Mock()
         window.progress_var = Mock()
         window.detail_var = Mock()
@@ -158,10 +159,18 @@ class GuidedUiTests(unittest.TestCase):
             dialog.askyesno.assert_called_once()
             run_multi.assert_called_once_with(
                 [ModelSelection("ollama", "shared:model"), ModelSelection("unsloth", "shared:model")],
-                thinking="off", sandbox="required", preliminary=True, callback=window.events.put,
+                thinking="off", sandbox="required", preliminary=True, callback=window.events.put, cases=None,
             )
             window._selected_model_indices.return_value = [1]
             window.start()
+            run_multi.reset_mock()
+            window.mode_choice.get.return_value = "custom"
+            window.selected_case_ids = ("thinking_challenge",)
+            window.start()
+            run_multi.assert_called_once_with(
+                [ModelSelection("unsloth", "shared:model")], cases=("thinking_challenge",),
+                thinking="off", sandbox="required", preliminary=None, callback=window.events.put,
+            )
         window.orchestrators["ollama"].run.assert_not_called()
         window.orchestrators["unsloth"].run.assert_called_once_with(
             ["shared:model"], window.discoveries["unsloth"], thinking="off", sandbox="required",
