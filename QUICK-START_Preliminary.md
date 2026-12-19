@@ -1,5 +1,39 @@
 # Preliminary — reattività e affidabilità / responsiveness and grounding
 
+## Preliminary 2 · Questionario locale / Local questionnaire
+
+**Italiano.** Crea `questions/Domande.txt` nella root del progetto. Scrivi da 1 a 100 domande in UTF-8. Inizia ogni domanda al margine sinistro con il suo numero in ordine crescente, seguito da `.` o `)` e da uno spazio. Titoli e righe di continuazione possono restare nel testo. Il file può occupare al massimo 64 KiB.
+
+```text
+1. Quanto fa 6 × 7?
+
+2. Descrivi due modi per conservare i libri
+   in una biblioteca pubblica.
+```
+
+Per valutare automaticamente la prima domanda, crea il file facoltativo `questions/Domande.answers.json` accanto al testo. Elenca le varianti accettate per numero di domanda. Nell'esempio la prima domanda è oggettiva e la seconda è aperta.
+
+```json
+{"1": ["42", "quarantadue"]}
+```
+
+Il confronto ignora maiuscole e differenze di spaziatura. Per tutte le domande senza chiave si usa una rubrica manuale con correttezza, completezza e chiarezza. Ogni modello riceve una richiesta nuova dopo preflight e warmup. Il runner registra risposte vuote o mancanti, formato non valido e troncamento segnalato dal provider. In caso di troncamento conta le risposte JSON già complete che riesce a recuperare. I token mancanti nel resoconto del provider sono indicati come N/D. La richiesta usa `defaults.max_tokens`, il timeout generale fino a 1.200 secondi o il `--timeout` esplicito, e i limiti di streaming della configurazione `preliminary`.
+
+```bash
+python3 benchmark.py run --profile preliminary --models NOME_MODELLO --questionnaire questions/Domande.txt
+python3 benchmark.py session --model ollama=NOME_MODELLO --questionnaire questions/Domande.txt
+```
+
+Nel Percorso Rapido scegli **Selezione libera**, poi **Scegli questionario…**. Il questionario prende il posto del Preliminary sintetico per quella selezione. Puoi abbinarlo ai casi. Scegli esplicitamente il file da inviare all'endpoint loopback configurato e usa un provider locale di cui ti fidi. Le copie congelate stanno in `benchmark-context/questionnaire/` e le risposte con rubrica in `questionnaire-private/` sotto i risultati. Il report e la dashboard espongono solo esiti, tempi, token e conteggi. La rubrica resta locale e non alimenta la classifica.
+
+**English.** Create `questions/Domande.txt` in the project root. Write 1 to 100 UTF-8 questions. Start each question at the left margin with its number in ascending order, followed by `.` or `)` and a space. Section headings and continuation lines can stay in the text. The file limit is 64 KiB.
+
+To grade an objective question, create the optional `questions/Domande.answers.json` file alongside it. List accepted variants by question number, as in the example above. Matching ignores case and whitespace differences. Questions without a key use a manual rubric for accuracy, coverage, and clarity. Each model gets one fresh request after preflight and warmup. The runner records omissions, empty answers, invalid format, and provider-reported truncation. For a truncated output, it counts any complete JSON answers it can recover. Token counts are N/A when the provider omits them. The request uses `defaults.max_tokens`, the general timeout up to 1,200 seconds or explicit `--timeout`, and the `preliminary` streaming limits.
+
+In the guided launcher, choose **Custom selection**, then **Choose questionnaire…**. The questionnaire takes the place of synthetic Preliminary for that selection. You can combine it with selected cases. Select the file you intend to send to the configured loopback endpoint and use a local provider you trust. Frozen inputs live in `benchmark-context/questionnaire/` and answers and rubrics in `questionnaire-private/` under results. The report and dashboard show only outcomes, timings, tokens, and counts. The rubric stays local and has no effect on the ranking.
+
+## Preliminary sintetico / Synthetic Preliminary
+
 ## Italiano
 
 Preliminary è un profilo autonomo descrittivo introdotto nella versione 0.14.0. Non produce punteggi, classifiche o promozioni. Il funnel ufficiale rimane smoke → standard → full.

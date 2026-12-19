@@ -81,6 +81,8 @@ def _parser() -> argparse.ArgumentParser:
     warmup.add_argument("--no-warmup", dest="warmup", action="store_false", help="Disabilita warmup")
     run.set_defaults(warmup=None)
     run.add_argument("--output", type=Path, help="Directory output esplicita")
+    run.add_argument("--questionnaire", type=Path, metavar="FILE",
+                     help="Questionario .txt locale per preliminary / Local .txt questionnaire for preliminary")
     run.add_argument("--session-input-hash", help=argparse.SUPPRESS)
 
     session = subparsers.add_parser("session", help="Esegue una sessione su più provider locali / Run across local providers")
@@ -90,6 +92,8 @@ def _parser() -> argparse.ArgumentParser:
     selection.add_argument("--cases", nargs="+", action="extend", metavar="ID",
                            help="Casi da eseguire su tutti i modelli selezionati / Cases for every selected model")
     session.add_argument("--preliminary", action=argparse.BooleanOptionalAction, default=None)
+    session.add_argument("--questionnaire", type=Path, metavar="FILE",
+                         help="Questionario .txt locale, con casi opzionali / Local .txt questionnaire, with optional cases")
     session.add_argument("--thinking", choices=THINKING_LEVELS)
     session.add_argument("--sandbox", choices=SANDBOX_MODES)
     session.add_argument("--seed", type=int)
@@ -153,6 +157,8 @@ def _run_session(config, args: argparse.Namespace) -> int:
     if args.provider or (args.profile and args.preliminary is not None):
         raise ConfigError("session usa --model PROVIDER=MODEL; combina --preliminary con --cases o con il torneo / "
                           "session uses --model PROVIDER=MODEL; combine --preliminary with --cases or the tournament")
+    if args.questionnaire and (args.profile not in (None, "preliminary") or args.preliminary is False):
+        raise ConfigError("--questionnaire richiede Preliminary / --questionnaire requires Preliminary")
     session = MultiProviderSession(GuidedOrchestrator(config, args.config))
     accepting_input = threading.Event()
     interactive = sys.stdin.isatty()
@@ -186,13 +192,15 @@ def _run_session(config, args: argparse.Namespace) -> int:
         elif kind in {"model_check", "model_wait_done"}:
             accepting_input.clear()
 
-    standalone_preliminary = args.profile == "preliminary"
+    standalone_preliminary = args.profile == "preliminary" or args.questionnaire is not None
     manifest = session.run(
         [ModelSelection.parse(value) for value in args.model],
         thinking=args.thinking, sandbox=args.sandbox,
         preliminary=True if standalone_preliminary else args.preliminary,
         profile=None if standalone_preliminary else args.profile, seed=args.seed, open_dashboard=not args.no_open,
-        callback=progress, wait_for_manual=interactive, cases=() if standalone_preliminary else args.cases,
+        callback=progress, wait_for_manual=interactive,
+        cases=(args.cases or ()) if standalone_preliminary else args.cases,
+        questionnaire_path=args.questionnaire,
     )
     print(f"Sessione / Session: {manifest}")
     return 1 if json.loads(manifest.read_text(encoding="utf-8"))["status"] == "partial" else 0
@@ -239,6 +247,7 @@ def main(argv: list[str] | None = None) -> int:
                     order_seed=args.seed,
                     sandbox_mode=args.sandbox,
                     session_input_hash=args.session_input_hash,
+                    questionnaire_path=args.questionnaire,
                 )
             print(f"\nBenchmark completato: {run_dir}")
             print(f"Report: {run_dir / 'REPORT.md'}")
@@ -255,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "report":
             report = write_report(args.run_dir.resolve())
-            print(json.dumps(report.get("preliminary", report["leaderboard"]), indent=2, ensure_ascii=False))
+            print(json.dumps(report.get("questionnaire", report.get("preliminary", report["leaderboard"])), indent=2, ensure_ascii=False))
             return 0
         if args.command == "compare":
             output = args.output or config.root / "results" / f"comparison-{datetime.now().strftime('%Y%m%d-%H%M%S')}"

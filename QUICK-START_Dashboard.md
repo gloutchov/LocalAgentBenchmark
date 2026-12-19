@@ -150,6 +150,12 @@ La dashboard non usa CDN, telemetria, API o asset remoti. Lo snapshot e gli expo
 
 The dashboard uses no CDN, telemetry, API, or remote asset. The snapshot and exports omit prompts, responses, reasoning, detailed preflights, commands, logs, absolute paths, violation evidence, and free-form errors. They still retain model names, case titles, scores, timings, summarized thinking status/level, metrics, and hashes; review them before sharing.
 
+## Preliminary 2 (schema 6)
+
+La sezione Preliminary mostra una tabella con copertura, risposte mancanti, troncamenti, conteggi di valutazione, tempi e token per modello. Lo schema 6 contiene questi aggregati e mantiene leggibili gli export precedenti. Domande, chiave, testo delle risposte e rubrica restano negli artefatti locali del run.
+
+The Preliminary section shows answer coverage, omissions, truncation, grading counts, timings, and tokens for each model. Schema 6 includes these summaries and the dashboard still reads earlier exports. Questions, answer keys, responses, and the rubric stay in the local run artifacts.
+
 ## Preliminary (schema 4)
 
 Passare anche la directory Preliminary a `python3 dashboard.py` oppure a `benchmark.py dashboard-data`. La sezione dedicata mostra mediane [min–max], metriche N/D, campioni falliti/troncati e conteggi di affidabilità, separati per run e thinking. Non aggiunge punti, mappe qualità o stadi al funnel. Export 1/2/3 restano compatibili; soltanto aggregati in whitelist passano nello schema 4.

@@ -101,16 +101,43 @@
     return figure;
   }
 
+  function renderQuestionnaire(group, rows) {
+    const keys = ["model", "state", "questionnaire_answered", "questionnaire_missing", "questionnaire_correct",
+      "questionnaire_incorrect", "questionnaire_manual", "preliminary_first", "questionnaire_duration", "questionnaire_input", "questionnaire_output"];
+    group.append(node("h4", "", t("questionnaire")));
+    const summary = table(keys, "questionnaire");
+    summary.wrapper.tabIndex = 0;
+    summary.wrapper.setAttribute("role", "region");
+    summary.wrapper.setAttribute("aria-label", t("questionnaire"));
+    for (const row of rows) {
+      const fraction = (value, total) => value === null || total === 0 ? t("unknown") : `${value}/${total}`;
+      appendRow(summary.body, [row.model, t(`questionnaire_${row.status}`), fraction(row.answered, row.questions),
+        number(row.missing), fraction(row.objective_correct, row.objective_questions), number(row.objective_incorrect),
+        number(row.manual_pending), number(row.first_answer_seconds, 3), number(row.duration_seconds, 3),
+        number(row.input_tokens), number(row.output_tokens)]);
+    }
+    group.append(summary.wrapper);
+  }
+
   function render(view) {
     const panel = document.getElementById("preliminary-panel"), container = document.getElementById("preliminary-results");
     const rows = view.preliminary || [];
-    panel.hidden = rows.length === 0;
+    const questionnaire = view.questionnaire || [];
+    panel.hidden = rows.length === 0 && questionnaire.length === 0;
+    panel.querySelector("h2").textContent = t(rows.length ? "preliminary_title" : "questionnaire");
+    panel.querySelector("p").textContent = t(rows.length ? "preliminary_note" : "questionnaire_note");
     container.replaceChildren();
     for (const run of view.runs.filter((item) => item.profile === "preliminary")) {
       const selected = rows.filter((row) => row.run_id === run.id);
-      if (!selected.length) continue;
+      const answers = questionnaire.filter((row) => row.run_id === run.id);
+      if (!selected.length && !answers.length) continue;
       const group = node("section", "preliminary-run");
       group.append(node("h3", "", `${run.id} · ${t("thinking_control")}: ${run.thinking_control.requested}`));
+      if (answers.length) {
+        renderQuestionnaire(group, answers);
+        container.append(group);
+        continue;
+      }
       const performance = selected.filter((item) => item.context !== "grounding");
       const grounding = selected.filter((item) => item.context === "grounding");
       const perfSection = node("section", "preliminary-section");

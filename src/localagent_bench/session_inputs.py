@@ -9,6 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from .config import BenchmarkConfig, CaseSpec
+from .questionnaire import POLICY as QUESTIONNAIRE_POLICY, SNAPSHOT as QUESTIONNAIRE_SNAPSHOT, Questionnaire
 from .integrity import (
     InputIntegrityError,
     fingerprint_tree,
@@ -27,22 +28,25 @@ PRELIMINARY_POLICY_NAME = "PRELIMINARY_POLICY.snapshot.md"
 
 def freeze_session_inputs(
     config: BenchmarkConfig, session: Path, profiles: tuple[str, ...], execution_policy: str,
-    *, case_ids: tuple[str, ...] | None = None,
+    *, case_ids: tuple[str, ...] | None = None, questionnaire: Questionnaire | None = None,
 ) -> str:
     selected = case_ids if case_ids is not None else dict.fromkeys(
         case_id for profile in profiles for case_id in config.profiles[profile]
     )
     cases = [config.cases[case_id] for case_id in selected]
-    extra_paths = (config.preliminary.suite,) if "preliminary" in profiles else ()
+    extra_paths = (config.preliminary.suite,) if "preliminary" in profiles and questionnaire is None else ()
     require_clean_inputs(config.root, cases, extra_paths)
     context = session / CONTEXT_NAME
     _, manifest = snapshot_cases(cases, context, config.root / "AGENTS.md",
                                  config.root / ".gitignore", execution_policy, extra_paths)
-    if extra_paths:
+    if extra_paths or questionnaire:
         from .preliminary import PRELIMINARY_POLICY
         policy = context / PRELIMINARY_POLICY_NAME
-        policy.write_bytes((execution_policy + PRELIMINARY_POLICY).encode("utf-8"))
+        policy.write_bytes((execution_policy + (QUESTIONNAIRE_POLICY if questionnaire else PRELIMINARY_POLICY)).encode("utf-8"))
         manifest["preliminary_policy_sha256"] = fingerprint_tree(policy)
+    if questionnaire:
+        questionnaire.freeze(context)
+        manifest["questionnaire"] = questionnaire.metadata()
     (context / MANIFEST_NAME).write_text(json.dumps(manifest), encoding="utf-8")
     return fingerprint_tree(context)
 
@@ -50,6 +54,7 @@ def freeze_session_inputs(
 def session_context(
     config: BenchmarkConfig, run_dir: Path, expected_hash: str, cases: list[CaseSpec],
     extra_paths: tuple[Path, ...], execution_policy: str,
+    *, questionnaire: Questionnaire | None = None,
 ) -> tuple[Path, list[CaseSpec], dict]:
     results = config.dashboard.results_directory.resolve()
     session = run_dir.parent
@@ -71,7 +76,7 @@ def session_context(
         frozen.append(replace(case, directory=root, prompt_path=bind(case.prompt_path),
                               fixture_path=bind(case.fixture_path), grader_path=bind(case.grader_path),
                               manifest_path=bind(case.manifest_path), manual_rubric_path=bind(case.manual_rubric_path)))
-    policy_name = PRELIMINARY_POLICY_NAME if extra_paths else "EXECUTION_POLICY.snapshot.md"
+    policy_name = PRELIMINARY_POLICY_NAME if extra_paths or questionnaire else "EXECUTION_POLICY.snapshot.md"
     verify_snapshot_origin(config.root, context, cases, frozen, extra_paths,
                            policy_name, execution_policy)
     path = context / MANIFEST_NAME
@@ -108,6 +113,14 @@ def session_context(
     if extra_paths:
         phase_manifest["extra_inputs"] = {"extra-0.json": fingerprint_tree(context / "extra-0.json")}
         phase_manifest["preliminary_policy_sha256"] = fingerprint_tree(context / PRELIMINARY_POLICY_NAME)
+    if questionnaire:
+        if (manifest.get("questionnaire") != questionnaire.metadata()
+                or not questionnaire.source_intact() or not questionnaire.snapshot_intact(context)):
+            raise InputIntegrityError("Snapshot questionario non valido / Invalid questionnaire snapshot")
+        phase_manifest["questionnaire"] = questionnaire.metadata()
+        phase_manifest["preliminary_policy_sha256"] = fingerprint_tree(context / PRELIMINARY_POLICY_NAME)
+    elif extra_paths and (context / QUESTIONNAIRE_SNAPSHOT).exists():
+        raise InputIntegrityError("Selezione Preliminary incoerente / Inconsistent Preliminary selection")
     if verify_snapshot(context, phase_manifest) or fingerprint_tree(context) != expected_hash:
         raise InputIntegrityError("Contenuto snapshot incoerente / Inconsistent snapshot contents")
     return context, frozen, phase_manifest

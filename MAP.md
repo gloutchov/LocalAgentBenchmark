@@ -1,5 +1,9 @@
 # Mappa repository / Repository Map
 
+Versione / Version **0.20.0**. `src/localagent_bench/questionnaire.py` valida, congela e valuta i questionari. `questionnaire_report.py` produce il riepilogo. `questions/` contiene file locali ignorati da Git. `benchmark-context/questionnaire/` e `questionnaire-private/` sotto i risultati contengono rispettivamente fonte congelata e risposte con rubrica. La dashboard schema 6 espone solo misure e conteggi.
+
+`src/localagent_bench/questionnaire.py` validates, freezes, and grades questionnaires. `questionnaire_report.py` builds the summary. Git ignores the local files under `questions/`. Within results, `benchmark-context/questionnaire/` stores the frozen source and `questionnaire-private/` stores answers and the rubric. Dashboard schema 6 exposes only measurements and counts.
+
 ```text
 .
 ├── benchmark.py                    # entry point locale senza installazione

@@ -13,8 +13,8 @@ from pathlib import Path, PureWindowsPath
 from typing import Any, Iterable
 
 
-DASHBOARD_SCHEMA_VERSION = 5
-SUPPORTED_DASHBOARD_SCHEMA_VERSIONS = {1, 2, 3, 4, 5}
+DASHBOARD_SCHEMA_VERSION = 6
+SUPPORTED_DASHBOARD_SCHEMA_VERSIONS = {1, 2, 3, 4, 5, 6}
 SUPPORTED_RUN_SCHEMA_VERSIONS = {2, 3, 4}
 SUPPORTED_REPORT_SCHEMA_VERSIONS = {2, 3, 4}
 MAX_SOURCE_BYTES = 32 * 1024 * 1024
@@ -39,6 +39,7 @@ RUN_FIELDS = {
 PROVIDERS = ("ollama", "lmstudio", "llama_cpp", "unsloth", "colibri", "strata")
 SESSION_ID = re.compile(r"guided-multi-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}")
 SCHEMA_5_RUN_FIELDS = RUN_FIELDS | {"provider", "session_id", "load_seconds"}
+SCHEMA_6_RUN_FIELDS = SCHEMA_5_RUN_FIELDS | {"questionnaire"}
 SCHEMA_3_RUN_FIELDS = RUN_FIELDS - {"preliminary"}
 SCHEMA_2_RUN_FIELDS = SCHEMA_3_RUN_FIELDS - {"exclusions"}
 LEGACY_RUN_FIELDS = SCHEMA_2_RUN_FIELDS - {"thinking_control"}
@@ -415,6 +416,38 @@ def _sanitize_preliminary(value: Any) -> list[dict[str, Any]]:
     return output
 
 
+def _sanitize_questionnaire(value: Any, participants: set[str], excluded: set[str]) -> list[dict[str, Any]]:
+    from .questionnaire_report import COUNTS, METRICS, STATUSES
+
+    if not isinstance(value, list):
+        return []
+    output = []
+    seen = set()
+    for item in value:
+        if not isinstance(item, dict):
+            continue
+        model, status = _text(item.get("model")), item.get("status")
+        questions, objective = _integer(item.get("questions")), _integer(item.get("objective_questions"))
+        if (model not in participants or model in seen or status not in STATUSES
+                or questions is None or objective is None or not 1 <= questions <= 100 or objective > questions):
+            continue
+        status = "excluded" if model in excluded else status
+        counts = {key: _integer(item.get(key)) for key in COUNTS}
+        answered, missing, correct, incorrect, manual = counts.values()
+        if status in ("complete", "incomplete") or status == "truncated" and any(n is not None for n in counts.values()):
+            if (None in counts.values() or answered + missing != questions or correct + incorrect + manual != answered
+                    or correct + incorrect > objective or manual > questions - objective
+                    or status == "complete" and missing != 0 or status == "incomplete" and missing == 0):
+                continue
+        else:
+            counts = dict.fromkeys(COUNTS)
+        metrics = {key: _number(item.get(key), minimum=0) if status != "excluded" else None for key in METRICS}
+        output.append({"model": model, "status": status, "questions": questions, "objective_questions": objective,
+                       **counts, **metrics})
+        seen.add(model)
+    return output
+
+
 def _profile_order(profiles: Iterable[str]) -> list[str]:
     available = set(profiles)
     ordered = [profile for profile in PROFILE_ORDER if profile in available]
@@ -545,6 +578,8 @@ def build_dashboard_data(run_dirs: Iterable[Path]) -> dict[str, Any]:
                 "tasks": tasks,
                 "exclusions": _sanitize_exclusions(manifest, report_integrity, disqualified),
                 "preliminary": _sanitize_preliminary(report.get("preliminary")) if profile == "preliminary" else [],
+                "questionnaire": (_sanitize_questionnaire(report.get("questionnaire"), participants, set(disqualified))
+                                  if profile == "preliminary" and isinstance(manifest.get("questionnaire"), dict) else []),
                 **provider_metadata(manifest),
             }
         )
@@ -552,11 +587,15 @@ def build_dashboard_data(run_dirs: Iterable[Path]) -> dict[str, Any]:
     order = _profile_order(run["profile"] for run in runs)
     profile_index = {profile: index for index, profile in enumerate(order)}
     runs.sort(key=lambda run: (profile_index[run["profile"]], run["id"]))
-    new_schema = any(run["provider"] is not None or run["session_id"] is not None for run in runs)
-    if not new_schema:
-        runs = [{key: value for key, value in run.items() if key in RUN_FIELDS} for run in runs]
+    if any(run["questionnaire"] for run in runs):
+        schema, fields = DASHBOARD_SCHEMA_VERSION, SCHEMA_6_RUN_FIELDS
+    elif any(run["provider"] is not None or run["session_id"] is not None for run in runs):
+        schema, fields = 5, SCHEMA_5_RUN_FIELDS
+    else:
+        schema, fields = 4, RUN_FIELDS
+    runs = [{key: value for key, value in run.items() if key in fields} for run in runs]
     dataset = {
-        "schema_version": DASHBOARD_SCHEMA_VERSION if new_schema else 4,
+        "schema_version": schema,
         "profile_order": order,
         "runs": runs,
         "funnel": _build_funnel([run for run in runs if not run.get("session_id")], order),
@@ -587,7 +626,8 @@ def validate_dashboard_data(dataset: Any) -> None:
     ids: set[str] = set()
     for run in runs:
         expected_run_fields = (
-            SCHEMA_5_RUN_FIELDS if dashboard_schema == 5 else RUN_FIELDS if dashboard_schema == 4 else
+            SCHEMA_6_RUN_FIELDS if dashboard_schema == 6 else SCHEMA_5_RUN_FIELDS if dashboard_schema == 5 else
+            RUN_FIELDS if dashboard_schema == 4 else
             SCHEMA_3_RUN_FIELDS if dashboard_schema == 3 else
             SCHEMA_2_RUN_FIELDS if dashboard_schema == 2 else LEGACY_RUN_FIELDS
         )
@@ -597,7 +637,7 @@ def validate_dashboard_data(dataset: Any) -> None:
         if run["id"] in ids:
             raise DashboardDataError(f"ID run duplicato: {run['id']}")
         ids.add(run["id"])
-        if dashboard_schema == 5:
+        if dashboard_schema >= 5:
             identity = run["session_id"]
             if (run["provider"] not in (*PROVIDERS, None)
                     or (identity is not None and (run["provider"] is None
@@ -611,6 +651,13 @@ def validate_dashboard_data(dataset: Any) -> None:
             from .preliminary_report import FIELDS
             if any(set(row) != FIELDS for row in run["preliminary"]) or (run["profile"] != "preliminary" and run["preliminary"]):
                 raise DashboardDataError("Campi preliminary non autorizzati / Unauthorized preliminary fields")
+        if dashboard_schema >= 6:
+            from .questionnaire_report import FIELDS as QUESTIONNAIRE_FIELDS
+
+            rows = run["questionnaire"]
+            if (not isinstance(rows, list) or any(not isinstance(row, dict) or set(row) != set(QUESTIONNAIRE_FIELDS) for row in rows)
+                    or rows and (run["profile"] != "preliminary" or run["preliminary"] or run["leaderboard"] or run["tasks"])):
+                raise DashboardDataError("Campi questionario non autorizzati / Unauthorized questionnaire fields")
         if run.get("profile") not in profiles:
             raise DashboardDataError(f"Profilo run non dichiarato: {run.get('profile')!r}")
         for key, maximum in (("benchmark_version", 32), ("started_at", 64), ("finished_at", 64)):
@@ -727,7 +774,12 @@ def validate_dashboard_data(dataset: Any) -> None:
             ):
                 raise DashboardDataError(f"Task non valida nel run {run['id']}")
     funnel_profiles = [item.get("profile") for item in funnel if isinstance(item, dict)] if isinstance(funnel, list) else []
-    funnel_run_profiles = {run["profile"] for run in runs if not run.get("session_id")} if dashboard_schema == 5 else profiles
+    if dashboard_schema >= 6:
+        for run in runs:
+            rows = run["questionnaire"]
+            if rows != _sanitize_questionnaire(rows, set(run["participants"]), set(run["integrity"]["disqualified_models"])):
+                raise DashboardDataError("Aggregati questionario non validi / Invalid questionnaire aggregates")
+    funnel_run_profiles = {run["profile"] for run in runs if not run.get("session_id")} if dashboard_schema >= 5 else profiles
     expected_funnel_profiles = profiles if dashboard_schema == 1 else [
         profile for profile in FUNNEL_PIPELINE if profile in funnel_run_profiles
     ]

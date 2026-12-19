@@ -75,6 +75,8 @@ def load_session_dashboard(path: Path, *, root: Path, results: Path) -> tuple[di
             raise DashboardAppError("Run di sessione non valido / Invalid session run") from exc
         public["case_ids"] = cases
         public["preliminary"] = preliminary
+        if any(run.get("questionnaire") for run in dataset["runs"]):
+            public["questionnaire"] = True
     return dataset, public
 
 

@@ -135,6 +135,7 @@ class GuidedUiTests(unittest.TestCase):
         window.sandbox_enabled = Mock(**{"get.return_value": True})
         window.preliminary_enabled = Mock(**{"get.return_value": True})
         window.mode_choice = Mock(**{"get.return_value": "tournament"})
+        window.questionnaire_path = None
         window._set_busy = Mock()
         window.progress_var = Mock()
         window.detail_var = Mock()
@@ -180,6 +181,17 @@ class GuidedUiTests(unittest.TestCase):
                 [ModelSelection("unsloth", "shared:model")], cases=(), thinking="off",
                 sandbox="required", preliminary=True, callback=window.events.put,
             )
+            self.assertEqual(1, window.phase_total)
+            run_multi.reset_mock()
+            window.custom_preliminary = False
+            window.questionnaire_path = Path("questions/synthetic.txt")
+            window.start()
+            run_multi.assert_called_once_with(
+                [ModelSelection("unsloth", "shared:model")], cases=(), thinking="off",
+                sandbox="required", preliminary=True, callback=window.events.put,
+                questionnaire_path=window.questionnaire_path,
+            )
+            self.assertIn("synthetic.txt", dialog.askyesno.call_args.args[1])
             self.assertEqual(1, window.phase_total)
         window.orchestrators["ollama"].run.assert_not_called()
         window.orchestrators["unsloth"].run.assert_called_once_with(

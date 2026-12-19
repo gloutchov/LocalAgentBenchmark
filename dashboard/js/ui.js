@@ -532,7 +532,7 @@
     const results = document.getElementById("session-results");
     const rows = session ? session.phases : [];
     const cases = Array.isArray(session?.case_ids) ? session.case_ids : [];
-    const selection = session?.preliminary ? ["Preliminary", ...cases] : cases;
+    const selection = session?.preliminary ? [session.questionnaire ? t("questionnaire") : "Preliminary", ...cases] : cases;
     document.getElementById("session-heading").textContent = t(selection.length ? "session_custom_heading" : "session_heading");
     panel.hidden = rows.length === 0;
     document.getElementById("funnel-panel").hidden = view.runs.length > 0 && view.runs.every((run) => run.session_id);
@@ -558,7 +558,8 @@
       const outcome = row.reason
         ? t(translatedReasons.has(row.reason) ? `session_${row.reason}` : "session_unclassified")
         : t(`session_${row.status}`);
-      const values = [Core.PROVIDER_LABELS[row.provider], row.model, row.profile, outcome,
+      const profile = session.questionnaire && row.profile === "preliminary" ? t("questionnaire") : row.profile;
+      const values = [Core.PROVIDER_LABELS[row.provider], row.model, profile, outcome,
         row.manual_wait_seconds === null ? "—" : formatNumber(row.manual_wait_seconds, 2) + " s"];
       const line = body.insertRow();
       values.forEach((value) => line.append(element("td", "", value)));

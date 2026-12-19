@@ -821,6 +821,11 @@ def evaluate_preliminary(run_directory: Path, *, root: Path, expected_models: li
             raise GuidedError('partial_run', 'Sonde preliminary incomplete / Incomplete preliminary probes')
     if report.get('leaderboard') != [] or report.get('results') != [] or not isinstance(report.get('preliminary'), list):
         raise GuidedError('invalid_report', 'Preliminary non può produrre una classifica / Preliminary cannot produce a ranking')
+    if "questionnaire" in manifest:
+        rows = report.get("questionnaire")
+        if (report["preliminary"] or not isinstance(rows, list) or len(rows) != len(expected_models)
+                or [row.get("model") for row in rows if isinstance(row, dict)] != expected_models):
+            raise GuidedError("invalid_report", "Riepilogo questionario non valido / Invalid questionnaire summary")
     excluded = set(report.get('integrity', {}).get('disqualified_models', [])) | set(manifest.get('thinking_control', {}).get('disqualified_models', []))
     if manifest.get('integrity', {}).get('status') != 'passed' and not excluded:
         raise GuidedError('invalid_report', 'Integrità preliminary incoerente / Inconsistent preliminary integrity')

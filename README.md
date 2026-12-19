@@ -4,7 +4,7 @@ Benchmark personale, ripetibile e offline per confrontare modelli locali usati c
 
 Personal, repeatable, offline benchmark for comparing local models used as coding agents through [Pi](https://pi.dev). It supports Ollama, LM Studio, the llama.cpp `llama-server` router, Unsloth with an inference-only key, Colibrì, and Strata. Its scenarios derive from this repository's operating rules: small patches, modular architecture, tests, security, configuration, i18n, documentation, and Git discipline.
 
-Versione / Version: **0.19.0 – Selezione libera / Custom selection**
+Versione / Version: **0.20.0 – Preliminary 2**
 Piattaforme / Platforms: macOS, Windows, Linux
 Verifica reale / Real-world validation: **0.13.3: smoke reali Pi con Ollama, LM Studio e llama.cpp su macOS, con Seatbelt `required`, controllo thinking e integrità verificati. I percorsi guidati completi dei tre provider e lo smoke Pi/Ollama su Windows appartengono a versioni precedenti; non sono stati eseguiti smoke reali 0.13.3 su Windows o Linux. / 0.13.3: real Pi smoke runs with Ollama, LM Studio, and llama.cpp on macOS, with Seatbelt `required`, thinking control, and integrity verified. Full guided runs for all three providers and the Pi/Ollama smoke on Windows belong to earlier versions; no real 0.13.3 smoke runs have been performed on Windows or Linux.**
 Licenza / License: Apache-2.0
@@ -32,6 +32,10 @@ Strata uses the loaded model and the HTTP loopback URL shown in Serving. Select 
 Nel Percorso Rapido scegli **Torneo** per smoke → standard → full oppure **Selezione libera** per eseguire gli stessi casi su ogni modello selezionato. I preset Smoke, Standard e Full impostano i casi. Una spunta dedicata include Preliminary, anche come unica prova. Ogni prova ha una breve descrizione. Da CLI usa `session --cases` e aggiungi `--preliminary` per includerlo. [Guida alla selezione libera](QUICK-START_Guided.md#selezione-libera--custom-selection)
 
 In the guided launcher, choose **Tournament** for smoke → standard → full or **Custom selection** to run the same cases for each selected model. Start from the Smoke, Standard, or Full presets and adjust the checkboxes. Preliminary has its own checkbox and can run on its own. Each test has a short description. Use `session --cases` from the CLI and add `--preliminary` to include it. [Custom selection guide](QUICK-START_Guided.md#selezione-libera--custom-selection)
+
+Per una prova con le tue domande, usa **Preliminary 2** in **Selezione libera**. Ogni modello riceve una richiesta con lo stesso questionario locale. Il report mostra copertura delle risposte, tempi, token e risultati delle eventuali verifiche oggettive. [Guida al questionario](QUICK-START_Preliminary.md#preliminary-2--questionario-locale--local-questionnaire)
+
+For a run with your own questions, choose **Preliminary 2** under **Custom selection**. Each model receives the same local questionnaire in one request. The report shows answer coverage, timings, tokens, and any objective checks. [Questionnaire guide](QUICK-START_Preliminary.md#preliminary-2--questionario-locale--local-questionnaire)
 
 ## Cosa misura / What it measures
 
@@ -326,6 +330,8 @@ For each task, the runner creates a fresh Git repository from the shared snapsho
 `--sandbox audit` conserva il comportamento 0.1.x: policy e rilevamento, senza blocco OS. `auto` usa il backend nativo quando supera il probe e altrimenti registra un fallback esplicito; `required` interrompe prima delle task se l'isolamento non è disponibile. Su macOS Seatbelt blocca letture/scritture nelle aree utente esterne e limita la rete alla porta loopback del provider, ma `sandbox-exec` è deprecato. Su Linux `unshare` crea un network namespace vuoto e bubblewrap limita filesystem e processi; un broker host raggiungibile solo tramite socket Unix inoltra verso l'unico endpoint del provider configurato. Su Windows AppContainer viene avviato senza capability di rete, con ACL temporanee sui soli path necessari, Job Object kill-on-close e un named pipe autorizzato per il SID esatto del container verso lo stesso broker a destinazione fissa.
 
 `--sandbox audit` preserves the 0.1.x behavior: policy and detection without OS enforcement. `auto` uses a native backend only after a successful probe and records an explicit fallback otherwise; `required` stops before tasks when enforcement is unavailable. On macOS, Seatbelt blocks external user-file access and restricts networking to the provider's loopback port, but `sandbox-exec` is deprecated. On Linux, `unshare` creates an empty network namespace and bubblewrap limits filesystems and processes; a host broker reachable only through a Unix socket forwards to the single configured provider endpoint. On Windows, AppContainer runs without network capabilities, with temporary ACLs on only the required paths, a kill-on-close Job Object, and a named pipe authorized for the container's exact SID to the same fixed-destination broker.
+
+Il progettista ha confermato che lo smoke reale Pi/Ollama di M3 su Linux con sandbox `required` è riuscito su una macchina esterna. / The owner confirmed a successful M3 Pi/Ollama smoke on a separate Linux machine with `required` sandboxing. [Piano / Development plan](PLAN.md#milestone-3--parità-sandbox-multipiattaforma)
 
 An enforced backend narrows risk but does not make untrusted real data safe by itself. Required runtime paths remain readable, graders and brokers run as trusted host processes, result artifacts may contain sensitive content, and `audit`/`auto` fallback remain detection rather than containment. Read [SECURITY_MODEL.md](SECURITY_MODEL.md).
 

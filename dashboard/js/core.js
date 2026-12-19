@@ -9,7 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const SCHEMA_VERSION = 5;
+  const SCHEMA_VERSION = 6;
   const PROVIDER_LABELS = Object.freeze({
     ollama: "Ollama", lmstudio: "LM Studio", llama_cpp: "llama.cpp", unsloth: "Unsloth", colibri: "Colibrì", strata: "Strata",
   });
@@ -18,7 +18,7 @@
   function modelLabel(run, model) {
     return run.session_id ? `${PROVIDER_LABELS[run.provider]} · ${model}` : model;
   }
-  const SUPPORTED_SCHEMA_VERSIONS = new Set([1, 2, 3, 4, 5]);
+  const SUPPORTED_SCHEMA_VERSIONS = new Set([1, 2, 3, 4, 5, 6]);
   const EXCLUSION_REASONS = new Set([
     "thinking_observed_off", "thinking_unverified", "provider_incompatible", "provider_context_mismatch", "provider_model_bundle_changed", "workspace_boundary",
     "repository_mutation", "snapshot_mutation", "integrity_other",
@@ -55,6 +55,37 @@
 
   function isObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
+  }
+
+  const QUESTIONNAIRE_COUNTS = ["answered", "missing", "objective_correct", "objective_incorrect", "manual_pending"];
+  const QUESTIONNAIRE_METRICS = ["first_answer_seconds", "duration_seconds", "input_tokens", "output_tokens"];
+
+  function validateQuestionnaire(run) {
+    const rows = run.questionnaire;
+    if (!Array.isArray(rows) || (rows.length && (run.profile !== "preliminary" || run.preliminary.length ||
+        run.leaderboard.length || run.tasks.length))) fail("Invalid questionnaire rows");
+    const models = new Set();
+    for (const row of rows) {
+      exactKeys(row, ["model", "status", "questions", "objective_questions", ...QUESTIONNAIRE_COUNTS, ...QUESTIONNAIRE_METRICS], "questionnaire row");
+      if (!isText(row.model) || !run.participants.includes(row.model) || models.has(row.model) ||
+          !["complete", "incomplete", "truncated", "invalid", "error", "excluded"].includes(row.status) ||
+          !Number.isInteger(row.questions) || row.questions < 1 || row.questions > 100 ||
+          !Number.isInteger(row.objective_questions) || row.objective_questions < 0 ||
+          row.objective_questions > row.questions) fail("Invalid questionnaire metadata");
+      models.add(row.model);
+      const counts = QUESTIONNAIRE_COUNTS.map((key) => row[key]);
+      const [answered, missing, correct, incorrect, manual] = counts;
+      if (["complete", "incomplete"].includes(row.status) ||
+          (row.status === "truncated" && counts.some((value) => value !== null))) {
+        if (counts.some((value) => !Number.isInteger(value) || value < 0) || answered + missing !== row.questions ||
+            correct + incorrect + manual !== answered || correct + incorrect > row.objective_questions ||
+            manual > row.questions - row.objective_questions || (row.status === "complete" && missing !== 0) ||
+            (row.status === "incomplete" && missing === 0)) fail("Inconsistent questionnaire counts");
+      } else if (counts.some((value) => value !== null)) fail("Unexpected questionnaire counts");
+      if (QUESTIONNAIRE_METRICS.some((key) => !isNullableNumber(row[key]) ||
+          (row[key] !== null && (row[key] < 0 || row.status === "excluded"))) ||
+          (run.integrity.disqualified_models.includes(row.model) && row.status !== "excluded")) fail("Invalid questionnaire measurements");
+    }
   }
 
   function isText(value) {
@@ -229,6 +260,7 @@
           fail("Invalid provider metadata");
         }
       }
+      if (dataset.schema_version >= 6) runFields.push("questionnaire");
       exactKeys(
         run,
         runFields,
@@ -304,10 +336,11 @@
         fail(`Invalid metadata in ${run.id}`);
       }
       if (!isObject(run.sandbox) || !isObject(run.provenance)) fail(`Invalid metadata in ${run.id}`);
+      if (dataset.schema_version >= 6) validateQuestionnaire(run);
     }
 
     const funnelProfiles = dataset.funnel.map((stage) => (isObject(stage) ? stage.profile : null));
-    const funnelProfilesWithRuns = dataset.schema_version === 5
+    const funnelProfilesWithRuns = dataset.schema_version >= 5
       ? new Set(dataset.runs.filter((run) => !run.session_id).map((run) => run.profile)) : profiles;
     const expectedFunnelProfiles =
       dataset.schema_version === 1
@@ -409,17 +442,18 @@
     }
     if (schemaVersion < 3) normalized.exclusions = [];
     if (schemaVersion < 4) normalized.preliminary = [];
-    if (targetVersion === 5 && schemaVersion < 5) {
+    if (targetVersion >= 5 && schemaVersion < 5) {
       normalized.provider = null;
       normalized.session_id = null;
       normalized.load_seconds = null;
     }
+    if (targetVersion >= 6 && schemaVersion < 6) normalized.questionnaire = [];
     return normalized;
   }
 
   function mergeDashboardData(datasets) {
     if (!Array.isArray(datasets) || datasets.length === 0) fail("Select at least one dashboard dataset");
-    const targetVersion = datasets.some((dataset) => dataset.schema_version === SCHEMA_VERSION) ? SCHEMA_VERSION : 4;
+    const targetVersion = Math.max(4, ...datasets.map((dataset) => dataset.schema_version));
     const runsById = new Map();
     const profiles = [];
     for (const dataset of datasets) {
@@ -641,6 +675,9 @@
     };
 
     return {
+      questionnaire: runs.flatMap((run) => (run.questionnaire || [])
+        .filter((row) => selectedModel === "all" || row.model === selectedModel || modelLabel(run, row.model) === selectedModel)
+        .map((row) => ({...clone(row), model: modelLabel(run, row.model), run_id: run.id}))),
       preliminary: runs.flatMap((run) => (run.preliminary || []).map((row) => ({...clone(row), model: modelLabel(run, row.model), run_id: run.id, thinking_mode: run.thinking_control ? run.thinking_control.requested : "unknown"}))).filter((row) => selectedModel === "all" || row.model === selectedModel),
       profiles: [...dataset.profile_order],
       runs: clone(runs),

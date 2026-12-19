@@ -46,6 +46,7 @@ from .provider_adapter import create_provider
 from .providers import ProviderError
 from .model_bundle import ModelBundleError
 from .provider_session import provider_origin, provider_session
+from .questionnaire import POLICY as QUESTIONNAIRE_POLICY, Questionnaire, QuestionnaireError, load as load_questionnaire
 from .report import write_report
 from .sandbox import SandboxError, sandbox_capability, select_sandbox
 from .session_inputs import session_context
@@ -371,12 +372,21 @@ def run_benchmark(
     order_seed: int | None = None,
     sandbox_mode: str | None = None,
     session_input_hash: str | None = None,
+    questionnaire_path: Path | None = None,
 ) -> Path:
     preliminary = profile == "preliminary"
     if preliminary and (requested_cases or config.preliminary is None):
         raise BenchmarkError("preliminary richiede la propria suite e non accetta --cases / preliminary requires its suite, no --cases")
+    questionnaire = None
+    if questionnaire_path is not None:
+        if not preliminary or repetitions not in (None, 1):
+            raise BenchmarkError("--questionnaire richiede --profile preliminary e una sola richiesta / requires --profile preliminary and one request")
+        try:
+            questionnaire = load_questionnaire(config.root, questionnaire_path)
+        except QuestionnaireError as exc:
+            raise BenchmarkError(str(exc)) from exc
     cases = _resolve_cases(config, profile, requested_cases)
-    extra_paths = (config.preliminary.suite,) if preliminary else ()
+    extra_paths = (config.preliminary.suite,) if preliminary and questionnaire is None else ()
     try:
         require_clean_inputs(config.root, cases, extra_paths)
     except InputIntegrityError as exc:
@@ -388,9 +398,10 @@ def run_benchmark(
         policy = EXECUTION_POLICY
         if preliminary:
             from .preliminary import PRELIMINARY_POLICY
-            policy += PRELIMINARY_POLICY
+            policy += QUESTIONNAIRE_POLICY if questionnaire else PRELIMINARY_POLICY
         try:
-            shared_inputs = session_context(config, output_dir.resolve(), session_input_hash, cases, extra_paths, policy)
+            shared_inputs = session_context(config, output_dir.resolve(), session_input_hash, cases, extra_paths, policy,
+                                            questionnaire=questionnaire)
         except (InputIntegrityError, OSError, ValueError) as exc:
             raise BenchmarkError(str(exc)) from exc
     pi_version = _command_version([*config.pi_command, "--version"])
@@ -417,7 +428,7 @@ def run_benchmark(
             thinking_level=thinking_level, use_warmup=use_warmup,
             output_dir=output_dir, order_seed=order_seed, sandbox=sandbox,
             pi_version=pi_version, pi_compatibility=pi_compatibility,
-            session_input_hash=session_input_hash, shared_inputs=shared_inputs,
+            session_input_hash=session_input_hash, shared_inputs=shared_inputs, questionnaire=questionnaire,
         )
 
 
@@ -429,19 +440,28 @@ def _run_provider_session(
     sandbox: Any, pi_version: str | None, pi_compatibility: PiCompatibility,
     session_input_hash: str | None = None,
     shared_inputs: tuple[Path, list[CaseSpec], dict[str, Any]] | None = None,
+    questionnaire: Questionnaire | None = None,
 ) -> Path:
     provider = create_provider(config)
     installed = provider.list_models()
     models = _resolve_models(config, requested_models, installed)
     installed = [provider.fingerprint_model(item) if item.name in models else item for item in installed]
     repeat_count = repetitions if repetitions is not None else (config.preliminary.repetitions if preliminary else config.defaults.repetitions)
-    timeout = timeout_seconds if timeout_seconds is not None else (config.preliminary.timeout_seconds if preliminary else config.defaults.timeout_seconds)
+    if questionnaire:
+        repeat_count = 1
+        default_timeout = min(config.defaults.timeout_seconds, 1200)
+    else:
+        default_timeout = config.preliminary.timeout_seconds if preliminary else config.defaults.timeout_seconds
+    timeout = timeout_seconds if timeout_seconds is not None else default_timeout
     if preliminary:
-        if type(repeat_count) is not int or not 2 <= repeat_count <= 20:
+        if questionnaire is None and (type(repeat_count) is not int or not 2 <= repeat_count <= 20):
             raise BenchmarkError("preliminary richiede 2..20 ripetizioni / preliminary requires 2..20 repetitions")
         if type(timeout) is not int or not 10 <= timeout <= 1200:
             raise BenchmarkError("preliminary timeout: 10..1200 seconds")
-        config = replace(config, preliminary=replace(config.preliminary, timeout_seconds=timeout))
+        config = replace(config, preliminary=replace(
+            config.preliminary, timeout_seconds=timeout,
+            max_tokens=config.defaults.max_tokens if questionnaire else config.preliminary.max_tokens,
+        ))
     thinking_policy = resolve_thinking_policy(thinking_level or config.defaults.thinking)
     if repeat_count < 1 or timeout < 10:
         raise BenchmarkError("Ripetizioni e timeout devono essere positivi")
@@ -450,6 +470,8 @@ def _run_provider_session(
     run_dir = (output_dir or config.root / "results" / timestamp).resolve()
     if preliminary and config.root.resolve() not in run_dir.parents:
         raise BenchmarkError("Output preliminary fuori progetto / Preliminary output outside project")
+    if questionnaire and config.root.resolve() / "results" not in run_dir.parents:
+        raise BenchmarkError("L'output del questionario deve stare in results/ / Questionnaire output must stay under results/")
     if run_dir.exists() and any(run_dir.iterdir()):
         raise BenchmarkError(f"Directory output non vuota: {run_dir}")
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -457,19 +479,24 @@ def _run_provider_session(
     execution_policy = EXECUTION_POLICY
     if preliminary:
         from .preliminary import PRELIMINARY_POLICY
-        execution_policy += PRELIMINARY_POLICY
+        execution_policy += QUESTIONNAIRE_POLICY if questionnaire else PRELIMINARY_POLICY
     try:
         if shared_inputs is None:
             frozen_cases, input_manifest = snapshot_cases(
                 cases, context_dir, config.root / "AGENTS.md",
                 config.root / ".gitignore", execution_policy, extra_paths=extra_paths,
             )
+            if questionnaire:
+                questionnaire.freeze(context_dir)
+                input_manifest["questionnaire"] = questionnaire.metadata()
         else:
             context_dir, frozen_cases, input_manifest = shared_inputs
     except (InputIntegrityError, OSError, ValueError) as exc:
         raise BenchmarkError(str(exc)) from exc
 
     def snapshot_changes() -> list[str]:
+        if questionnaire and (not questionnaire.source_intact() or not questionnaire.snapshot_intact(context_dir)):
+            return ["questionnaire"]
         if session_input_hash is not None and (context_dir.is_symlink() or fingerprint_tree(context_dir) != session_input_hash):
             return ["shared_snapshot"]
         return verify_snapshot(context_dir, input_manifest)
@@ -512,7 +539,7 @@ def _run_provider_session(
             "sha256": input_manifest.get("preliminary_policy_sha256", input_manifest.get("execution_policy_sha256")),
             "scratch_directory": SCRATCH_DIRECTORY,
             "network_access": "forbidden",
-            "filesystem_scope": "task_workspace",
+            "filesystem_scope": "private_questionnaire_host" if questionnaire else "task_workspace",
         },
         "sandbox": sandbox.to_dict(),
         "configuration": {
@@ -560,6 +587,8 @@ def _run_provider_session(
         },
         "model_metadata": {name: asdict(installed_by_name[name]) for name in models},
     }
+    if questionnaire:
+        manifest["questionnaire"] = questionnaire.metadata()
     if session_input_hash is not None:
         manifest["session"] = {"id": run_dir.parent.name, "input_sha256": session_input_hash}
     if config.provider_kind in RESIDENT_PROVIDERS:
@@ -635,7 +664,7 @@ def _run_provider_session(
             with interruptible():
                 execute(config, provider, thinking_policy, manifest, run_dir, repository_state,
                         lambda: _write_manifest(run_dir, manifest),
-                        context_dir=context_dir, snapshot_check=snapshot_changes)
+                        context_dir=context_dir, snapshot_check=snapshot_changes, questionnaire=questionnaire)
         except KeyboardInterrupt:
             manifest['cancelled'] = True
             manifest['integrity'].update(status='cancelled', aborted=True)
