@@ -24,6 +24,7 @@ from .guided import (
 )
 from .guided_process import GuidedProcessError, python_executable
 from .integrity import fingerprint_tree, repository_fingerprints, repository_metadata
+from .questionnaire import QuestionnaireError, load as load_questionnaire
 from .runner import EXECUTION_POLICY
 from .sandbox import SANDBOX_MODES, SandboxError, select_sandbox
 from .session_inputs import CONTEXT_NAME, CUSTOM_PROFILE, SESSION_PREFIX, freeze_session_inputs
@@ -150,8 +151,20 @@ class MultiProviderSession:
         profile: str | None = None, seed: int | None = None, open_dashboard: bool = True,
         callback: Callable[[dict[str, Any]], None] | None = None, wait_for_manual: bool = True,
         cases: tuple[str, ...] | list[str] | None = None,
+        questionnaire_path: Path | None = None,
     ) -> Path:
         self._check_cancelled()
+        questionnaire = None
+        if questionnaire_path is not None:
+            if cases is None or preliminary is not True:
+                raise GuidedError("invalid_setting", "Il questionario richiede Selezione libera / The questionnaire requires Custom selection")
+            results_root = self.config.root.resolve() / "results"
+            if not self.config.dashboard.results_directory.resolve().is_relative_to(results_root):
+                raise GuidedError("invalid_setting", "L'output del questionario deve stare in results/ / Questionnaire output must stay under results/")
+            try:
+                questionnaire = load_questionnaire(self.config.root, questionnaire_path)
+            except QuestionnaireError as exc:
+                raise GuidedError("invalid_questionnaire", str(exc)) from exc
         case_ids: tuple[str, ...] = ()
         custom = cases is not None
         if cases is not None:
@@ -197,14 +210,15 @@ class MultiProviderSession:
         initial_commit = repository["commit"]
         config_hash = fingerprint_tree(self.guided.config_path)
         snapshot_hash = freeze_session_inputs(self.config, session, profiles, EXECUTION_POLICY,
-                                               case_ids=case_ids if custom else None)
+                                               case_ids=case_ids if custom else None, questionnaire=questionnaire)
 
         completed_artifacts: dict[Path, str] = {}
 
         def check_inputs() -> None:
             self._check_cancelled()
             context = session / CONTEXT_NAME
-            if (context.is_symlink() or fingerprint_tree(context) != snapshot_hash
+            if ((questionnaire and not questionnaire.source_intact())
+                    or context.is_symlink() or fingerprint_tree(context) != snapshot_hash
                     or fingerprint_tree(self.guided.config_path) != config_hash
                     or repository_fingerprints(self.config.root, (session,)) != initial_repository
                     or repository_metadata(self.config.root)["commit"] != initial_commit
@@ -228,6 +242,9 @@ class MultiProviderSession:
         payload["settings"]["profiles"] = list(profiles)
         if custom:
             payload["settings"].update(case_ids=list(case_ids), promotion_limits=[])
+
+        if questionnaire:
+            payload["settings"]["questionnaire"] = questionnaire.metadata()
 
         def save() -> None:
             _write_manifest(self.manifest_path, payload, root=self.config.root)
@@ -286,6 +303,9 @@ class MultiProviderSession:
                     command = provider._benchmark_command(name, models, seeds[name], output,
                                                           thinking=thinking, sandbox=sandbox, case_ids=phase_cases)
                     command.extend(("--session-input-hash", snapshot_hash))
+                    if questionnaire and name == "preliminary":
+                        command.extend(("--questionnaire", str(questionnaire.path.relative_to(self.config.root.resolve()))))
+                        phase["questionnaire"] = True
                     result = self.guided.process_runner.run(
                         command, cwd=self.config.root, cancel_event=self.cancel_event,
                         on_line=lambda line: provider._emit_line(name, line, callback),
@@ -295,7 +315,8 @@ class MultiProviderSession:
                     check_inputs()
                     try:
                         outcome = self._outcome(output, kind, name, models, limits.get(name), result.returncode,
-                                                seeds[name], snapshot_hash, phase_cases)
+                                                seeds[name], snapshot_hash, phase_cases,
+                                                questionnaire.metadata() if questionnaire and name == "preliminary" else None)
                     except GuidedError as exc:
                         phase.update(status="excluded", reason=exc.code)
                         save()
@@ -346,7 +367,7 @@ class MultiProviderSession:
 
     def _outcome(self, output: Path, provider: str, profile: str, models: list[str],
                  limit: int | None, returncode: int, seed: int, snapshot_hash: str,
-                 case_ids: tuple[str, ...] = ()):
+                 case_ids: tuple[str, ...] = (), questionnaire: dict | None = None):
         root = self.config.root
         if not (output / "run.json").is_file() or not (output / "report.json").is_file():
             raise GuidedError("provider_or_preflight_failed", "Run non prodotto / Run not produced")
@@ -356,6 +377,7 @@ class MultiProviderSession:
             or manifest.get("configuration", {}).get("provider_kind") != provider
             or manifest.get("order_seed") != seed
             or (case_ids and manifest.get("cases") != list(case_ids))
+            or manifest.get("questionnaire") != questionnaire
         ):
             raise GuidedError("incompatible_run", "Provenienza run incoerente / Inconsistent run provenance")
         if profile == "preliminary":

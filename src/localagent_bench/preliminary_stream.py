@@ -102,6 +102,8 @@ def measure(url: str, model: str, prompt: str, policy: ThinkingPolicy,
                             raise ProviderError('preliminary_stream_protocol')
                         delta = choice.get('delta', {})
                         reasoning |= any(bool(delta.get(k)) for k in ('reasoning', 'reasoning_content', 'reasoning_details', 'thinking'))
+                        if delta.get('tool_calls') or delta.get('function_call') or choice.get('finish_reason') in ('tool_calls', 'function_call'):
+                            raise ProviderError('preliminary_unexpected_tool')
                         text = delta.get('content')
                         if text is not None and not isinstance(text, str):
                             raise ProviderError('preliminary_stream_protocol')

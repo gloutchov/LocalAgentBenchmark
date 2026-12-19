@@ -75,6 +75,38 @@ test("validates the frozen dataset and rejects malformed input", () => {
   assert.throws(() => Core.validateDashboardData(invalidState), /metadata/i);
 });
 
+test("reads questionnaire-only exports with legacy data and rejects raw answers", () => {
+  const input = Core.mergeDashboardData([fixture]);
+  const run = input.runs[0];
+  Object.assign(run, {
+    id: "questionnaire-run",
+    profile: "preliminary",
+    provider: "ollama",
+    session_id: null,
+    load_seconds: null,
+    leaderboard: [],
+    tasks: [],
+    preliminary: [],
+    questionnaire: [{
+      model: run.participants[0], status: "truncated", questions: 3, objective_questions: 1,
+      answered: 1, missing: 2, objective_correct: 1, objective_incorrect: 0, manual_pending: 0,
+      first_answer_seconds: 0.02, duration_seconds: 0.5, input_tokens: 80, output_tokens: null,
+    }],
+  });
+  const dataset = {schema_version: 6, profile_order: ["preliminary"], runs: [run], funnel: []};
+  assert.equal(Core.validateDashboardData(dataset), true);
+  assert.equal(Core.createDashboardView(dataset, {}).questionnaire[0].status, "truncated");
+  const merged = Core.mergeDashboardData([dataset, fixture]);
+  assert.equal(merged.schema_version, 6);
+  assert.equal(Core.validateDashboardData(merged), true);
+  assert.equal(merged.funnel.some((stage) => stage.profile === "preliminary"), false);
+  run.questionnaire[0].answer = "PRIVATE RESPONSE";
+  assert.throws(() => Core.validateDashboardData(dataset), /fields/i);
+  delete run.questionnaire[0].answer;
+  run.questionnaire[0].missing = 0;
+  assert.throws(() => Core.validateDashboardData(dataset), /counts/i);
+});
+
 test("creates filtered and sorted views without mutating the dataset", () => {
   const before = JSON.stringify(fixture);
   const view = Core.createDashboardView(fixture, {

@@ -1,6 +1,6 @@
 # User Manual – LocalAgent Benchmark
 
-Version **0.19.0**. The quick path and `session` command queue models from different providers. See the [Colibrì setup](QUICK-START_LocalProviders.md#colibrì) and the [guide to comparing models with Unsloth](QUICK-START_Colibri-Unsloth.md).
+Version **0.20.0**. The quick path and `session` command queue models from different providers. See the [Colibrì setup](QUICK-START_LocalProviders.md#colibrì) and the [guide to comparing models with Unsloth](QUICK-START_Colibri-Unsloth.md).
 
 ## 1. Purpose
 
@@ -316,6 +316,10 @@ Do not add private data, real repositories, or credentials to cases. Manifests a
 - The preflight verifies observable endpoint behavior, not internal processes hidden by the provider or model. An active model that exposes no reasoning signal is excluded as unverifiable.
 - Guided launchers are source scripts rather than signed installers or native apps; Linux double-click behavior depends on the file manager, and the Python distribution must include Tkinter.
 - A cancelled or failed guided session is preserved but cannot resume from its interrupted stage; the dashboard can still reopen one to four available runs without starting a new benchmark.
+
+## Preliminary 2 questionnaire
+
+In **Custom selection**, use **Choose questionnaire…** and select a numbered UTF-8 file in `questions/`. In **Tests**, you can run just the questionnaire or add one or more cases. From the CLI, run `python3 benchmark.py run --profile preliminary --models MODEL_NAME --questionnaire questions/Domande.txt`. The dashboard shows one row per model with omissions, truncation, timings, tokens, and grading counts. Review open answers with the rubric in the local artifacts. [Format, answer key, and privacy](QUICK-START_Preliminary.md#preliminary-2--questionario-locale--local-questionnaire)
 
 ## Preliminary: describe models before coding tasks
 

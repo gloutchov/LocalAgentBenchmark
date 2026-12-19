@@ -68,6 +68,11 @@ TEXT = {
         "case_preliminary_description": "Misura la rapidità di risposta e quanto bene il modello usa le informazioni fornite.",
         "case_clear": "Deseleziona",
         "case_apply": "Usa la selezione",
+        "questionnaire": "Preliminary 2",
+        "questionnaire_pick": "Scegli questionario…",
+        "questionnaire_remove": "Rimuovi questionario",
+        "questionnaire_file": "File di testo",
+        "questionnaire_invalid": "Scegli un file .txt UTF-8 con domande numerate direttamente in questions/.",
         "choose_cases": "Seleziona Preliminary o almeno un caso.",
         "confirm_custom": "Avviare la selezione libera?\n\nProve selezionate {count} · Modelli {models} ({providers})\n{cases}",
         "case_more": "e altri {count}",
@@ -155,6 +160,11 @@ TEXT = {
         "case_preliminary_description": "Measures response speed and how well the model uses the information it is given.",
         "case_clear": "Clear selection",
         "case_apply": "Use selection",
+        "questionnaire": "Preliminary 2",
+        "questionnaire_pick": "Choose questionnaire…",
+        "questionnaire_remove": "Remove questionnaire",
+        "questionnaire_file": "Text file",
+        "questionnaire_invalid": "Choose a UTF-8 .txt file with numbered questions directly in questions/.",
         "choose_cases": "Select Preliminary or at least one case.",
         "confirm_custom": "Start the custom selection?\n\nSelected tests {count} · Models {models} ({providers})\n{cases}",
         "case_more": "and {count} more",
@@ -487,6 +497,7 @@ class GuidedWindow:
         self.mode_choice = tk.StringVar(value="tournament")
         self.selected_case_ids = self.config.profiles["smoke"]
         self.custom_preliminary = False
+        self.questionnaire_path: Path | None = None
         self.preliminary_enabled = tk.BooleanVar(value=self.orchestrator.guided.preliminary)
         self.phase_total = 4 if self.preliminary_enabled.get() else 3
         self.thinking_enabled = tk.BooleanVar(value=self.config.defaults.thinking != "off")
@@ -601,6 +612,7 @@ class GuidedWindow:
                                            command=self._render_settings)
         self.custom_mode.pack(side="left", padx=(0, 10))
         self.case_picker = ttk.Button(mode_bar, command=self._pick_cases)
+        self.questionnaire_button = ttk.Button(mode_bar, command=self._pick_questionnaire)
 
         toggles = ttk.Frame(self.settings_frame)
         toggles.pack(fill="x")
@@ -804,6 +816,7 @@ class GuidedWindow:
         self.tournament_mode.configure(state=normal)
         self.custom_mode.configure(state=normal)
         self.case_picker.configure(state=normal)
+        self.questionnaire_button.configure(state=normal if "preliminary" in self.config.profiles else "disabled")
         self.preliminary_toggle.configure(state=normal if self.config.preliminary is not None and "preliminary" in self.config.profiles else "disabled")
         self.thinking_toggle.configure(state=normal)
         self.sandbox_toggle.configure(state=normal)
@@ -861,15 +874,43 @@ class GuidedWindow:
             self.selected_case_ids, self.custom_preliminary = selected
             self._render_settings()
 
+    def _pick_questionnaire(self) -> None:
+        from tkinter import filedialog, messagebox
+
+        from .questionnaire import QuestionnaireError, load
+
+        if self.questionnaire_path is not None:
+            self.questionnaire_path = None
+        else:
+            folder = self.config.root / "questions"
+            filename = filedialog.askopenfilename(
+                parent=self.root, title=self.text("questionnaire_pick"),
+                initialdir=folder if folder.is_dir() else self.config.root,
+                filetypes=[(self.text("questionnaire_file"), "*.txt")],
+            )
+            if not filename:
+                return
+            try:
+                self.questionnaire_path = load(self.config.root, Path(filename)).path
+            except QuestionnaireError:
+                messagebox.showwarning(self.text("questionnaire"), self.text("questionnaire_invalid"), parent=self.root)
+                return
+        self._render_settings()
+
     def _render_settings(self) -> None:
         custom = self.mode_choice.get() == CUSTOM_PROFILE
         if custom:
             self.preliminary_toggle.pack_forget()
-            count = len(self.selected_case_ids) + self.custom_preliminary
+            count = len(self.selected_case_ids) + bool(self.custom_preliminary or self.questionnaire_path)
+            self.questionnaire_button.configure(text=self.text(
+                "questionnaire_remove" if self.questionnaire_path else "questionnaire_pick"
+            ))
             self.case_picker.configure(text=self.text("case_button", count=count))
             self.case_picker.pack(side="left")
+            self.questionnaire_button.pack(side="left", padx=(8, 0))
         else:
             self.case_picker.pack_forget()
+            self.questionnaire_button.pack_forget()
             if not self.preliminary_toggle.winfo_manager():
                 self.preliminary_toggle.pack(before=self.thinking_toggle, anchor="w", pady=(0, 6))
         settings = self.orchestrator.settings_summary(
@@ -996,8 +1037,11 @@ class GuidedWindow:
         kinds = list(dict.fromkeys(model["provider"] for model in models))
         custom = self.mode_choice.get() == CUSTOM_PROFILE
         case_ids = self.selected_case_ids if custom else None
+        questionnaire = self.questionnaire_path if custom else None
         if custom:
-            selected_tests = (("Preliminary",) if self.custom_preliminary else ()) + case_ids
+            preliminary_label = (f"{self.text('questionnaire')} ({questionnaire.name})" if questionnaire
+                                 else "Preliminary" if self.custom_preliminary else None)
+            selected_tests = ((preliminary_label,) if preliminary_label else ()) + case_ids
             if not selected_tests:
                 messagebox.showwarning(self.text("confirm_title"), self.text("choose_cases"), parent=self.root)
                 return
@@ -1028,7 +1072,7 @@ class GuidedWindow:
         thinking_mode = "medium" if self.thinking_enabled.get() else "off"
         sandbox_mode = "required" if self.sandbox_enabled.get() else "audit"
 
-        include_preliminary = self.custom_preliminary if custom else self.preliminary_enabled.get()
+        include_preliminary = bool(self.custom_preliminary or questionnaire) if custom else self.preliminary_enabled.get()
         self.phase_total = (int(bool(case_ids)) + int(include_preliminary)) if custom else (4 if include_preliminary else 3)
         self.progress.configure(maximum=self.phase_total)
 
@@ -1038,6 +1082,8 @@ class GuidedWindow:
                                 preliminary=include_preliminary, callback=self.events.put)
                 if isinstance(orchestrator, MultiProviderSession):
                     selected = [ModelSelection(model["provider"], model["name"]) for model in models]
+                    if questionnaire:
+                        settings["questionnaire_path"] = questionnaire
                     manifest = orchestrator.run(selected, cases=case_ids, **settings)
                 else:
                     manifest = orchestrator.run([m["name"] for m in models], self.discoveries[kinds[0]], **settings)
@@ -1105,6 +1151,8 @@ class GuidedWindow:
                     key = f"stage_{reason}"
                     label = self.text(key if key in TEXT[self.language] else "stage_excluded")
                     profile = self.text("custom_mode") if row["profile"] == CUSTOM_PROFILE else row["profile"]
+                    if row.get("questionnaire"):
+                        profile = self.text("questionnaire")
                     lines.append(f"{provider} · {profile} · {model} · {label}")
             messagebox.showinfo(self.text("summary"), "\n".join(lines), parent=self.root)
         else:

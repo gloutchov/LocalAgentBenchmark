@@ -1,6 +1,6 @@
 # Piano di sviluppo / Development Plan
 
-Versione corrente / Current version: **0.19.0**.
+Versione corrente / Current version: **0.20.0**.
 
 ## Piano esecutivo corrente / Current execution plan
 
@@ -33,8 +33,8 @@ Versione corrente / Current version: **0.19.0**.
 
 ### M21 – Preliminary 2 con questionario / Preliminary 2 questionnaire
 
-- **Stato / Status** — Pianificata dopo C20 / Planned after C20.
-- **Branch e versione / Branch and version** — `milestone/21-preliminary-questionnaire`, `+0.1.0` → `0.20.0`, checkpoint `milestone/C21`.
+- **Stato / Status** — In verifica sul branch locale / Under verification on the local branch.
+- **Branch e versione / Branch and version** — `milestone/21-preliminary-questionnaire`, `+0.1.0` → `0.20.0`, checkpoint `milestone/C21`, release sorgente / source release `v0.20.0`.
 - **Obiettivo** — Eseguire un questionario locale come `questions/Domande.txt` in una richiesta per modello. Conservare file, numerazione e ordine durante il run.
 - **Attività e accettazione** — Hashare la fonte, usare una nuova conversazione per modello, eseguire senza strumenti, rilevare risposte mancanti o troncate e registrare tempo e token disponibili. Usare verifiche deterministiche sui quesiti a esito oggettivo e una rubrica manuale per quelli aperti. Conservare risposte e traccia del questionario localmente e mostrare soltanto i riepiloghi previsti nel report ridotto.
 - **Test e documenti** — Testare input multilinea, risposte incomplete, integrità, grading e privacy del report. Aggiornare README, manuali, guide Preliminary e Percorso Rapido, modello di sicurezza, mappa e piano.
@@ -228,7 +228,7 @@ a1d7523cecdec3dfe80ddc9b8276c7d6e0073ee208af7f438c36d2b25c7629ca  LocalAgentBenc
 - Criteri di accettazione: `doctor` rileva l'ambiente; un run smoke produce artefatti e report; i grader hanno massimo 100 e le fixture iniziali restano sotto 60; test unitari verdi.
 - Test: compileall, unittest, doctor locale, smoke Pi/Ollama.
 - Documentazione: README, manuali, security model, MAP, AGENTS e piano.
-- Stato: **implementazione e verifica locale completate; il full diagnostico `20260829-120212` ha evidenziato confini incompleti e una fixture incoerente, corretti nella patch 0.1.2; la verifica reale mirata `20260829-164305` è valida; patch unita e pubblicata su `main`, CI verde su branch e `main`, tag `v0.1.2` pubblicato e branch patch rimosso; resta da eseguire il nuovo full conclusivo**.
+- Stato: **implementazione e verifica locale completate; il full diagnostico `20260829-120212` ha evidenziato confini incompleti e una fixture incoerente, corretti nella patch 0.1.2; la verifica reale mirata `20260829-164305` è valida; patch unita e pubblicata su `main`, CI verde su branch e `main`, tag `v0.1.2` pubblicato e branch patch rimosso; il progettista ha confermato il 19 dicembre 2026 che il nuovo run `full` conclusivo è riuscito su una macchina esterna**.
 
 ### Checklist chiusura
 
@@ -237,6 +237,7 @@ a1d7523cecdec3dfe80ddc9b8276c7d6e0073ee208af7f438c36d2b25c7629ca  LocalAgentBenc
 - [x] Test automatici aggiunti
 - [x] Test automatici eseguiti su macOS, Windows e Ubuntu
 - [x] Smoke test Pi/Ollama eseguito (timeout e grading post-mortem verificati)
+- [x] Run `full` conclusivo riuscito dopo la patch di integrità, come confermato dal progettista il 19 dicembre 2026. Data del run e artefatti non forniti. / The owner confirmed on December 19, 2026 that the final `full` run passed after the integrity patch. Run date and artifacts were not supplied.
 - [x] Versione sincronizzata
 - [x] README aggiornato
 - [x] ISTRUZIONI.md aggiornato
@@ -274,7 +275,7 @@ a1d7523cecdec3dfe80ddc9b8276c7d6e0073ee208af7f438c36d2b25c7629ca  LocalAgentBenc
 - Test richiesti: compileall; unittest; calibrazione diretta di tutte le fixture; test mirati per snapshot/policy hash, scratch, seed, path strutturati e shell, rete, falsi positivi `awk`, riesame report, disqualifica modello, baseline di minoranza e flusso runner simulato; `doctor`; smoke Pi/Ollama con `qwen3.8:27b-q4_K_M` e `gpt-oss:20b`; verifica reale mirata di `milestone_closure` dopo il commit correttivo.
 - Documentazione: README, manuali bilingui, `SECURITY_MODEL.md`, `MAP.md`, `AGENTS.md` e `PLAN.md`.
 - Release: nessuna GitHub release per questa patch ordinaria, come autorizzato dal progettista; tag `v0.1.2` pubblicato dopo merge e CI verde su `main`.
-- Stato: **correzioni successive al full diagnostico implementate e committate; 24 test automatici locali e CI multipiattaforma verdi, inclusa la regressione per path assoluti di stile estraneo all'host aggiunta dopo il primo passaggio CI; il riesame in sola lettura di `20260829-120212` esclude soltanto Qwen per `/tmp`, repository reale e rete, senza falsi positivi sui pattern testuali di GPT-OSS; la verifica reale `20260829-164305` completa `milestone_closure` con Qwen a 100/100, integrità valida e scratch interno; merge e push su `main`, tag `v0.1.2` e rimozione del branch patch completati; resta da eseguire il nuovo confronto full**.
+- Stato: **correzioni successive al full diagnostico implementate e committate; 24 test automatici locali e CI multipiattaforma verdi, inclusa la regressione per path assoluti di stile estraneo all'host aggiunta dopo il primo passaggio CI; il riesame in sola lettura di `20260829-120212` esclude soltanto Qwen per `/tmp`, repository reale e rete, senza falsi positivi sui pattern testuali di GPT-OSS; la verifica reale `20260829-164305` completa `milestone_closure` con Qwen a 100/100, integrità valida e scratch interno; merge e push su `main`, tag `v0.1.2` e rimozione del branch patch completati; il progettista ha poi confermato il successo del run `full` conclusivo di M1 su una macchina esterna**.
 
 ### Checklist patch 0.1.2
 
@@ -362,7 +363,7 @@ c5e3ec2c39ddc4f1fa5a93498496238e144e9ed66fad36a837fbbb67c6c61f05  LocalAgentBenc
 - Test: unit e test negativi per selezione backend, ACL/capability, path assoluti, traversal, symlink/junction/reparse point, registry e rete; processi figli indiretti e sopravvissuti; porte loopback consentite e negate; probe reali Windows e Linux; smoke Pi/Ollama enforced su host Windows e Linux; regressione macOS; CI sui tre OS; verifica che gli stessi criteri di integrità e lo stesso schema report valgano per ogni backend.
 - Documentazione: README e manuali bilingui, quick start dedicati Windows/Linux, `SECURITY_MODEL.md`, `MAP.md`, `AGENTS.md` e piano; prerequisiti, limiti residui e troubleshooting per ogni backend.
 - Release: milestone rilasciabile con GitHub release; artifact o pacchetto installabile e checksum SHA-256 se viene introdotta distribuzione fuori checkout.
-- Stato: **milestone integrata con fast-forward su `main` dopo l'approvazione esplicita del progettista del 2026-08-31. Linux usa `unshare` per un network namespace vuoto, bubblewrap per filesystem/processi e un broker Unix a destinazione Ollama fissa. Windows usa AppContainer senza capability di rete, ACL/DACL sul SID esatto, named pipe nel namespace della sessione e Job Object kill-on-close. Lo smoke Windows reale in `required` è verde nel run `20260901-133810` dopo le correzioni emerse sul runtime Pi/Node/Python, sul broker e sul tool shell; compileall e 53 test locali sono verdi (5 probe non applicabili su Windows). Le CI del branch `33425751027` e `33430691610` e la CI post-merge su `main` `33430803855` restano verdi su macOS, Ubuntu e Windows. La CI di chiusura `33508052302` è verde sui tre sistemi e include la regressione Windows/Node 22 corretta dopo che il run precedente aveva rilevato `spawn EPERM`. I run benchmark Pi/Ollama reali sono stati verificati soltanto su macOS e Windows; lo smoke Linux reale non è stato eseguito, è documentato nel README ed è accettato come limite noto per il tag `v0.3.0`. Le correzioni Windows e commit, merge, tag e push sono stati approvati dal progettista il 2026-09-01.**
+- Stato: **milestone integrata con fast-forward su `main` dopo l'approvazione esplicita del progettista del 2026-08-31. Linux usa `unshare` per un network namespace vuoto, bubblewrap per filesystem/processi e un broker Unix a destinazione Ollama fissa. Windows usa AppContainer senza capability di rete, ACL/DACL sul SID esatto, named pipe nel namespace della sessione e Job Object kill-on-close. Lo smoke Windows reale in `required` è verde nel run `20260901-133810` dopo le correzioni emerse sul runtime Pi/Node/Python, sul broker e sul tool shell; compileall e 53 test locali sono verdi (5 probe non applicabili su Windows). Le CI del branch `33425751027` e `33430691610` e la CI post-merge su `main` `33430803855` restano verdi su macOS, Ubuntu e Windows. La CI di chiusura `33508052302` è verde sui tre sistemi e include la regressione Windows/Node 22 corretta dopo che il run precedente aveva rilevato `spawn EPERM`. Al rilascio, i run reali Pi/Ollama coprivano macOS e Windows. Il progettista ha confermato il 19 dicembre 2026 che lo smoke Linux Pi/Ollama con sandbox `required` è poi riuscito su una macchina esterna. Le correzioni Windows e commit, merge, tag e push sono stati approvati dal progettista il 2026-09-01.**
 
 - Pubblicazione autorizzata e completata il 28 novembre 2026 dal tag `v0.3.0` sul commit `95d5392f90a318f2f7460e87849f9e6a38db9060`. Gli archivi sorgente allegati e quelli automatici di GitHub sono stati riscaricati e confrontati con i 90 file del tag. I due allegati coincidono con `SHA256SUMS.txt`. Lo smoke dall'archivio estratto ha verificato l'avvio della CLI con `--help`. [Release v0.3.0](https://github.com/gloutchov/LocalAgentBenchmark/releases/tag/v0.3.0)
 
@@ -384,7 +385,7 @@ c5e3ec2c39ddc4f1fa5a93498496238e144e9ed66fad36a837fbbb67c6c61f05  LocalAgentBenc
 - [x] Probe reali Linux e Windows verificati in CI (`33424327842`)
 - [x] Correzioni emerse dai probe multipiattaforma completate
 - [x] Smoke Pi/Ollama enforced su Windows eseguito (`20260901-133810`: stato e integrità `ok`)
-- [ ] Smoke Pi/Ollama enforced su Linux eseguito (non disponibile; limite noto accettato e documentato nel README)
+- [x] Smoke Pi/Ollama Linux con sandbox `required` riuscito, come confermato dal progettista il 19 dicembre 2026. Data del run e artefatti non forniti. / The owner confirmed on December 19, 2026 that the Linux Pi/Ollama smoke with `required` sandboxing passed. Run date and artifacts were not supplied.
 - [x] Versione 0.3.0 sincronizzata
 - [x] README, quick start, manuali, SECURITY_MODEL, MAP e AGENTS aggiornati
 - [x] Compileall e 53 test rieseguiti dopo le correzioni Windows (verdi; 5 probe OS non applicabili su Windows)

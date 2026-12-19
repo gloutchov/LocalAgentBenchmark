@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import shutil
 import subprocess
@@ -27,6 +28,7 @@ from localagent_bench.preliminary_report import summarize
 from localagent_bench.preliminary_stream import measure
 from localagent_bench.preliminary_suite import grade_answer, load_suite, settings
 from localagent_bench.providers import ProviderError
+from localagent_bench.questionnaire import QuestionnaireError, grade, load as load_questionnaire
 from localagent_bench.runner import run_benchmark, BenchmarkError
 from localagent_bench.thinking import resolve_thinking_policy
 
@@ -52,11 +54,15 @@ class Handler(BaseHTTPRequestHandler):
         prompt = body['messages'][0]['content']
         question = next((q for q in self.server.suite['questions'] if q['prompt'] in prompt), None)
         answer = json.dumps({'status':question['category'],'value':question['expected']}) if question else 'A synthetic response with two chunks.'
+        if 'M21 synthetic question' in prompt:
+            answer = self.server.questionnaire_answer
         if mode == 'wrong':
             answer = '{"status":"answer","value":"invented"}'
         if mode == 'inline':
             answer = '<think>private-secret</think>' + answer
         chunks = []
+        if mode == 'tool_call':
+            chunks.append({'choices': [{'delta': {'tool_calls': [{'id': 'synthetic'}]}}]})
         if mode == 'reasoning':
             chunks.append({'choices':[{'delta':{'reasoning_content':'private-secret'}}]})
         for text in (answer[:9], answer[9:]):
@@ -111,6 +117,64 @@ class PreliminaryUnitTests(unittest.TestCase):
         self.assertTrue(all(r['status']=='excluded' for r in summarize(manifest,set())))
 
 
+def write_questionnaire(root: Path) -> Path:
+    path = root / 'questions' / 'local.txt'
+    path.parent.mkdir()
+    path.write_bytes(b'Heading\r\n\r\n2. M21 synthetic question\r\n   continuation\r\n\r\n7) Open question\r\n9. Last question')
+    path.with_suffix('.answers.json').write_text('{"2":["PrivateKeyWord"],"9":["final"]}', encoding='utf-8')
+    return path
+
+
+class QuestionnaireTests(unittest.TestCase):
+    def test_format_paths_and_sidecar(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            path = write_questionnaire(root)
+            question = load_questionnaire(root, Path('questions/local.txt'))
+            self.assertEqual((2, 7, 9), question.ids)
+            self.assertEqual(path.read_bytes(), question.source)
+            self.assertTrue(question.prompt.endswith(path.read_bytes().decode()))
+            self.assertNotIn('PrivateKeyWord', question.prompt)
+            for unsafe in (Path('questions/../private.txt'), root / 'private.txt'):
+                with self.assertRaises(QuestionnaireError):
+                    load_questionnaire(root, unsafe)
+            if hasattr(Path, "symlink_to"):
+                try:
+                    (path.parent / 'alias.txt').symlink_to(path)
+                except OSError:
+                    pass
+                else:
+                    with self.assertRaises(QuestionnaireError):
+                        load_questionnaire(root, path.parent / 'alias.txt')
+            for invalid in ('{"2":["a"],"2":["b"]}', '{"6":["not a question"]}', '{"7":[true]}'):
+                path.with_suffix('.answers.json').write_text(invalid, encoding='utf-8')
+                with self.assertRaises(QuestionnaireError):
+                    load_questionnaire(root, path)
+            path.with_suffix('.answers.json').write_text('{}', encoding='utf-8')
+            for invalid in (b'1. One\n1. Duplicate', b'2. Out of order\n1. Earlier',
+                            b'1. ' + b'a' * 65536, b'1. \xff'):
+                path.write_bytes(invalid)
+                with self.assertRaises(QuestionnaireError):
+                    load_questionnaire(root, path)
+
+    def test_grading_distinguishes_wrong_missing_open_and_truncated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            question = load_questionnaire(root, write_questionnaire(root))
+            answer = '[{"id":2,"answer":" privateKEYword "},{"id":7,"answer":"open"},{"id":9,"answer":"wrong"}]'
+            complete, verdicts = grade(question, answer, False)
+            self.assertEqual('complete', complete['status'])
+            self.assertEqual(['objective_correct', 'manual_pending', 'objective_incorrect'],
+                             [item['verdict'] for item in verdicts])
+            incomplete, _ = grade(question, '[{"id":2,"answer":"PrivateKeyWord"},{"id":9,"answer":""}]', False)
+            self.assertEqual(('incomplete', 2), (incomplete['status'], incomplete['missing']))
+            truncated, _ = grade(question, '[{"id":2,"answer":"PrivateKeyWord"},{"id":7,', True)
+            self.assertEqual(('truncated', 1, 2), (truncated['status'], truncated['objective_correct'], truncated['missing']))
+            for invalid in ('prose', '[{"id":true,"answer":"x"}]', '[{"id":2,"id":2,"answer":"x"}]',
+                            '[{"id":7,"answer":"x"},{"id":2,"answer":"y"}]'):
+                self.assertEqual('invalid', grade(question, invalid, False)[0]['status'])
+
+
 class PreliminaryHTTPTests(unittest.TestCase):
     def setUp(self):
         try: self.server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
@@ -161,7 +225,7 @@ class PreliminaryHTTPTests(unittest.TestCase):
                 self.assertNotIn('private-secret',result['answer'])
 
     def test_bad_streams_bounds_redirect_and_total_timeout_fail_without_retry(self):
-        for mode in ('malformed','large','redirect','incomplete','http_error','slow'):
+        for mode in ('malformed','large','redirect','incomplete','http_error','slow','tool_call'):
             with self.subTest(mode=mode):
                 self.server.mode=mode;self.server.payloads=[]
                 options=replace(self.options,timeout_seconds=.05) if mode=='slow' else self.options
@@ -171,10 +235,12 @@ class PreliminaryHTTPTests(unittest.TestCase):
         with self.assertRaises(ProviderError):
             measure('http://example.invalid','m','test',resolve_thinking_policy('off'),self.options,temperature=0,seed=1)
 
-    def _run(self, root, *, kind='ollama', failed_preflight=False, failed_load=False, mutate=None):
+    def _run(self, root, *, kind='ollama', failed_preflight=False, failed_load=False, mutate=None,
+             questionnaire=None, models=('synthetic',)):
+        root = root.resolve()
         suite=root/'preliminary/suite.json';suite.parent.mkdir();shutil.copy2(ROOT/'preliminary/suite.json',suite)
         (root/'AGENTS.md').write_text('Synthetic test policy\n')
-        (root/'.gitignore').write_text('results/\n')
+        (root/'.gitignore').write_text('results/\n/questions/\n')
         subprocess.run(['git','init','-q',str(root)],check=True)
         for key,val in [('user.name','Synthetic Test'),('user.email','test@example.invalid')]:
             subprocess.run(['git','-C',str(root),'config',key,val],check=True)
@@ -182,10 +248,10 @@ class PreliminaryHTTPTests(unittest.TestCase):
         subprocess.run(['git','-C',str(root),'commit','-qm','synthetic baseline'],check=True)
         config=replace(load_config(ROOT/'benchmark.json'),root=root,profiles={'preliminary':()},cases={},
                        preliminary=replace(self.options,suite=suite,repetitions=2),provider_kind=kind,ollama_url=self.url)
-        model=OllamaModel('synthetic',1,'digest','now',{})
+        installed = [OllamaModel(name, 1, 'digest', 'now', {}) for name in models]
         provider=Mock(kind=kind,explicit_load=kind!='ollama',infer_capability_from_preflight=False,version_source='test')
-        provider.list_models.return_value=[model];provider.inspect_model.return_value=model
-        provider.fingerprint_model.return_value=model;provider.version.return_value='synthetic'
+        provider.list_models.return_value=installed;provider.inspect_model.side_effect=lambda model, **kwargs: model
+        provider.fingerprint_model.side_effect=lambda model: model;provider.version.return_value='synthetic'
         provider.preflight_thinking.return_value=ThinkingPreflight('provider_error' if failed_preflight else 'passed','off','none',False,False,0,0,1)
         if failed_load:provider.load.side_effect=ProviderError('private-secret')
         original=measure
@@ -194,7 +260,7 @@ class PreliminaryHTTPTests(unittest.TestCase):
             if mutate: mutate(root)
             return result
         with patch('localagent_bench.runner.create_provider',return_value=provider), patch('localagent_bench.runner._command_version',return_value='synthetic'),patch('localagent_bench.runner.check_pi_compatibility',return_value=PiCompatibility('passed',CONTRACT_VERSION,())),patch('localagent_bench.preliminary.measure',side_effect=controlled):
-            run=run_benchmark(config,profile='preliminary',requested_models=['synthetic'],requested_cases=None,repetitions=None,timeout_seconds=10,thinking_level='off',use_warmup=True,output_dir=root/'results/run',order_seed=7,sandbox_mode='audit')
+            run=run_benchmark(config,profile='preliminary',requested_models=list(models),requested_cases=None,repetitions=None,timeout_seconds=10,thinking_level='off',use_warmup=True,output_dir=root/'results/run',order_seed=7,sandbox_mode='audit',questionnaire_path=questionnaire)
         return run,provider
 
     def test_end_to_end_all_provider_ids_keep_gates_scores_and_public_whitelist(self):
@@ -220,6 +286,62 @@ class PreliminaryHTTPTests(unittest.TestCase):
                 # Dirty probes cannot be run a second time.
                 (root/'preliminary/suite.json').write_text('{}')
                 with self.assertRaises(InputIntegrityError):require_clean_inputs(root,[],[root/'preliminary/suite.json'])
+
+    def test_questionnaire_one_fresh_request_per_model_and_no_private_export(self):
+        self.server.questionnaire_answer = '[{"id":2,"answer":"privatekeyword"},{"id":7,"answer":"sensitive-answer"}]'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            path = write_questionnaire(root)
+            run, provider = self._run(root, questionnaire=path, models=('synthetic', 'second'))
+            self.assertEqual(2, len(self.server.payloads))
+            self.assertEqual({'synthetic', 'second'}, {payload['model'] for payload in self.server.payloads})
+            self.assertEqual(1, len({payload['messages'][0]['content'] for payload in self.server.payloads}))
+            for payload in self.server.payloads:
+                self.assertEqual(1, len(payload['messages']))
+                self.assertNotIn('tools', payload)
+                self.assertNotIn('PrivateKeyWord', json.dumps(payload))
+            self.assertEqual(2, provider.preflight_thinking.call_count)
+            self.assertEqual(2, provider.warmup.call_count)
+            raw = run / 'questionnaire-private' / '001'
+            self.assertIn('sensitive-answer', (raw / 'response.json').read_text())
+            self.assertIn('| 7 |', (raw / 'manual-rubric.md').read_text())
+            self.assertEqual(path.read_bytes(), (run / 'benchmark-context/questionnaire/source.txt').read_bytes())
+            manifest = json.loads((run / 'run.json').read_text())
+            self.assertEqual(1, manifest['repetitions'])
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), manifest['questionnaire']['source_sha256'])
+            self.assertEqual([2, 7, 9], manifest['questionnaire']['question_order'])
+            report = json.loads((run / 'report.json').read_text())
+            self.assertEqual(([], [], []), (report['leaderboard'], report['results'], report['preliminary']))
+            report['questionnaire'][0]['answer'] = 'sensitive-answer'
+            (run / 'report.json').write_text(json.dumps(report), encoding='utf-8')
+            dataset = build_dashboard_data([run])
+            self.assertEqual(6, dataset['schema_version'])
+            self.assertEqual([], dataset['funnel'])
+            rows = dataset['runs'][0]['questionnaire']
+            self.assertEqual(2, len(rows))
+            for row in rows:
+                self.assertEqual(('incomplete', 1, 1, 1), (row['status'], row['missing'], row['objective_correct'], row['manual_pending']))
+            serialized = json.dumps(dataset)
+            for private in ('sensitive-answer', 'PrivateKeyWord', 'M21 synthetic question', 'question_order', str(path)):
+                self.assertNotIn(private, serialized)
+            rows[0]['answer'] = 'sensitive-answer'
+            with self.assertRaises(DashboardDataError):
+                validate_dashboard_data(dataset)
+
+    def test_questionnaire_change_aborts_before_second_model(self):
+        self.server.questionnaire_answer = '[]'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            path = write_questionnaire(root)
+
+            def mutate(_root):
+                path.write_text('1. Changed during measurement', encoding='utf-8')
+
+            run, _ = self._run(root, questionnaire=path, models=('synthetic', 'second'), mutate=mutate)
+            self.assertEqual(1, len(self.server.payloads))
+            manifest = json.loads((run / 'run.json').read_text())
+            self.assertTrue(manifest['integrity']['aborted'])
+            self.assertTrue(all(row['status'] == 'excluded' for row in json.loads((run / 'report.json').read_text())['questionnaire']))
 
     def test_descriptive_answer_failures_do_not_prevent_smoke(self):
         self.server.mode='wrong'

@@ -234,11 +234,15 @@ def build_report(run_dir: Path) -> dict[str, Any]:
             disqualified_models.update(manifest.get("models", []))
             integrity["status"] = manifest["integrity"]["status"]
         integrity["disqualified_models"] = sorted(disqualified_models)
-        return {"schema_version": 4, "run": {"profile": "preliminary",
+        report = {"schema_version": 4, "run": {"profile": "preliminary",
                 "sandbox": manifest.get("sandbox", {}), "environment": manifest.get("environment", {}),
                 "thinking_control": manifest.get("thinking_control", {})},
                 "integrity": integrity, "leaderboard": [], "results": [],
-                "preliminary": summarize(manifest, disqualified_models)}
+                "preliminary": [] if "questionnaire" in manifest else summarize(manifest, disqualified_models)}
+        if "questionnaire" in manifest:
+            from .questionnaire_report import summarize as questionnaire_summary
+            report["questionnaire"] = questionnaire_summary(manifest, disqualified_models)
+        return report
     rankable_results = [
         item for item in results if str(item.get("model", "unknown")) not in disqualified_models
     ]
@@ -367,6 +371,9 @@ def build_report(run_dir: Path) -> dict[str, Any]:
 
 
 def render_markdown(report: dict[str, Any], run_dir: Path) -> str:
+    if "questionnaire" in report:
+        from .questionnaire_report import markdown as questionnaire_markdown
+        return questionnaire_markdown(report["questionnaire"])
     if report.get("run", {}).get("profile") == "preliminary":
         from .preliminary_report import markdown
         return markdown(report.get("preliminary", []))

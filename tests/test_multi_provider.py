@@ -19,6 +19,7 @@ from localagent_bench.guided_process import ProcessResult
 from localagent_bench.integrity import InputIntegrityError, fingerprint_tree
 from localagent_bench.multi_provider import ModelSelection, MultiProviderSession
 from localagent_bench.preliminary import PRELIMINARY_POLICY
+from localagent_bench.questionnaire import POLICY as QUESTIONNAIRE_POLICY, load as load_questionnaire
 from localagent_bench.runner import EXECUTION_POLICY
 from localagent_bench.session_dashboard import load_session_dashboard
 from localagent_bench.session_inputs import (
@@ -347,6 +348,34 @@ class MultiProviderTests(unittest.TestCase):
         with self.assertRaisesRegex(InputIntegrityError, "Invalid snapshot policy"):
             session_context(self.config, folder / "preliminary", fingerprint_tree(context), [],
                             suite, policy)
+
+    def test_session_questionnaire_frozen_once_and_original_is_required(self):
+        path = self.root / "questions" / "sample.txt"
+        path.parent.mkdir()
+        original = b"1. Synthetic question\n  continuation\n"
+        path.write_bytes(original)
+        question = load_questionnaire(self.root, path)
+        folder = self.root / "results" / "guided-multi-20261219-120000-ab1234"
+        folder.mkdir(parents=True)
+        digest = freeze_session_inputs(self.config, folder, ("preliminary", "smoke"), EXECUTION_POLICY,
+                                       questionnaire=question)
+        context, cases, manifest = session_context(
+            self.config, folder / "preliminary", digest, [], (), EXECUTION_POLICY + QUESTIONNAIRE_POLICY,
+            questionnaire=question,
+        )
+        self.assertEqual([], cases)
+        self.assertEqual(original, (context / "questionnaire/source.txt").read_bytes())
+        self.assertEqual(question.metadata(), manifest["questionnaire"])
+        self.assertNotEqual(manifest["execution_policy_sha256"], manifest["preliminary_policy_sha256"])
+        path.write_bytes(b"1. Different question\n")
+        with self.assertRaisesRegex(InputIntegrityError, "Invalid questionnaire snapshot"):
+            session_context(self.config, folder / "preliminary", digest, [], (), EXECUTION_POLICY + QUESTIONNAIRE_POLICY,
+                            questionnaire=load_questionnaire(self.root, path))
+        path.write_bytes(original)
+        (context / "questionnaire/source.txt").write_bytes(b"1. Changed snapshot\n")
+        with self.assertRaisesRegex(InputIntegrityError, "Invalid or changed shared snapshot"):
+            session_context(self.config, folder / "preliminary", digest, [], (), EXECUTION_POLICY + QUESTIONNAIRE_POLICY,
+                            questionnaire=question)
 
     def test_cli_dispatches_paired_selection(self):
         real = self.orchestrator(SessionProcess())

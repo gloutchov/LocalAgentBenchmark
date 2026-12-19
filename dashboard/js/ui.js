@@ -532,7 +532,7 @@
     const results = document.getElementById("session-results");
     const rows = session ? session.phases : [];
     const cases = Array.isArray(session?.case_ids) ? session.case_ids : [];
-    const selection = session?.preliminary ? ["Preliminary", ...cases] : cases;
+    const selection = session?.preliminary ? [session.questionnaire ? t("questionnaire") : "Preliminary", ...cases] : cases;
     document.getElementById("session-heading").textContent = t(selection.length ? "session_custom_heading" : "session_heading");
     panel.hidden = rows.length === 0;
     document.getElementById("funnel-panel").hidden = view.runs.length > 0 && view.runs.every((run) => run.session_id);

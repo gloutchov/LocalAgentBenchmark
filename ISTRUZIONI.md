@@ -1,6 +1,6 @@
 # Manuale utente – LocalAgent Benchmark
 
-Versione **0.19.0**. Il percorso rapido e il comando `session` accodano modelli di provider diversi. Vedere la [configurazione di Colibrì](QUICK-START_LocalProviders.md#colibrì) e la [guida al confronto con Unsloth](QUICK-START_Colibri-Unsloth.md).
+Versione **0.20.0**. Il percorso rapido e il comando `session` accodano modelli di provider diversi. Vedere la [configurazione di Colibrì](QUICK-START_LocalProviders.md#colibrì) e la [guida al confronto con Unsloth](QUICK-START_Colibri-Unsloth.md).
 
 ## 1. Scopo
 
@@ -341,6 +341,10 @@ Non inserire dati privati, repository reali o credenziali nelle fixture. Manifes
 - Il preflight prova il comportamento osservabile dell'endpoint, non può dimostrare processi interni che il provider o il modello non espongono. Un modello che non espone reasoning in modalità attiva viene escluso come non verificabile.
 - I launcher guidati sono script sorgente, non installer o applicazioni firmate; il doppio clic Linux dipende dal file manager e Tkinter deve essere incluso nella distribuzione Python.
 - Una sessione guidata annullata o fallita viene conservata ma non può essere ripresa dal punto interrotto; la dashboard può comunque riaprire da uno a quattro run già disponibili senza un nuovo benchmark.
+
+## Preliminary 2 con questionario
+
+In **Selezione libera**, usa **Scegli questionario…** e seleziona un file UTF-8 numerato in `questions/`. In **Prove** puoi lasciare soltanto il questionario o aggiungere uno o più casi. Da CLI esegui `python3 benchmark.py run --profile preliminary --models NOME_MODELLO --questionnaire questions/Domande.txt`. La dashboard mostra una riga per modello con risposte mancanti, troncamenti, tempi, token e conteggi di valutazione. Per le domande aperte usa la rubrica negli artefatti locali. [Formato, chiave delle risposte e privacy](QUICK-START_Preliminary.md#preliminary-2--questionario-locale--local-questionnaire)
 
 ## Preliminary: descrivere i modelli prima delle task
 

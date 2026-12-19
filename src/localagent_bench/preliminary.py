@@ -1,6 +1,7 @@
 """Direct-provider preliminary execution after the ordinary runner gates."""
 from __future__ import annotations
 
+import json
 import random
 import time
 from dataclasses import asdict
@@ -12,6 +13,7 @@ from .model_bundle import ModelBundleError
 from .integrity import changed_paths, repository_fingerprints, verify_snapshot
 from .preliminary_stream import measure
 from .preliminary_suite import grade_answer, load_suite
+from .questionnaire import Questionnaire, grade, write_rubric
 
 
 PRELIMINARY_POLICY = """
@@ -25,7 +27,8 @@ protects the Pi contract probe only. Descriptive outcomes never affect ranking.
 def execute(config: Any, provider: Any, policy: Any, manifest: dict[str, Any],
             run_dir: Path, repository_state: dict[str, str], save: Callable[[], None],
             *, context_dir: Path | None = None,
-            snapshot_check: Callable[[], list[str]] | None = None) -> None:
+            snapshot_check: Callable[[], list[str]] | None = None,
+            questionnaire: Questionnaire | None = None) -> None:
     options = config.preliminary
     context_dir = context_dir or run_dir / 'benchmark-context'
 
@@ -38,23 +41,34 @@ def execute(config: Any, provider: Any, policy: Any, manifest: dict[str, Any],
         manifest['preliminary'] = {'observations': [], 'contexts': ['short','long']}
         save()
         return
-    suite = load_suite(context_dir / 'extra-0.json')
     randomizer = random.Random(manifest['order_seed'])
     models = list(manifest['models'])
     randomizer.shuffle(models)
-    probes = [(p, r, p['id']) for p in suite['performance'] for r in range(1, manifest['repetitions']+1)]
-    probes += [(p, 1, 'grounding') for p in suite['questions']]
-    randomizer.shuffle(probes)
+    if questionnaire:
+        contexts = ['questionnaire']
+        probes = [({'id': 'questionnaire', 'prompt': questionnaire.prompt}, 1, 'questionnaire')]
+        private = run_dir / 'questionnaire-private'
+        private.mkdir(mode=0o700)
+    else:
+        suite = load_suite(context_dir / 'extra-0.json')
+        contexts = [probe['id'] for probe in suite['performance']]
+        probes = [(p, r, p['id']) for p in suite['performance'] for r in range(1, manifest['repetitions']+1)]
+        probes += [(p, 1, 'grounding') for p in suite['questions']]
+        randomizer.shuffle(probes)
     excluded = set(manifest['thinking_control']['disqualified_models'])
     settings = asdict(options)
     settings['suite'] = options.suite.relative_to(config.root).as_posix()
+    if questionnaire:
+        settings.pop('suite')
+        settings['repetitions'] = 1
     manifest['preliminary'] = {'version': 1, 'settings': settings,
-        'contexts': [p['id'] for p in suite['performance']], 'model_order': models,
+        'contexts': contexts, 'model_order': models,
         'disqualified_models': sorted(excluded),
         'probe_order': [{'id':p['id'],'repetition':r,'context':c} for p,r,c in probes],
         'context_window_requested': config.defaults.context_window,
         'context_window_verification': 'not_observable',
-        'cache_policy': 'unique_seeded_prefix_fresh_conversation; runtime_cache_uncontrolled',
+        'cache_policy': ('fresh_conversation; runtime_cache_uncontrolled' if questionnaire else
+                         'unique_seeded_prefix_fresh_conversation; runtime_cache_uncontrolled'),
         'state': 'post_preflight; no_verified_cold_start',
         'scope': 'host HTTP probes without tools; sandbox applies to Pi contract gate',
         'retries': 0, 'observations': [], 'lifecycle': []}
@@ -115,18 +129,34 @@ def execute(config: Any, provider: Any, policy: Any, manifest: dict[str, Any],
                 if context == 'grounding':
                     row['category'] = probe['category']
                 try:
-                    prompt = f"Probe instance {manifest['order_seed']}-{probe['id']}-{repetition}.\n" + probe['prompt']
+                    prompt = probe['prompt']
+                    if not questionnaire:
+                        prompt = f"Probe instance {manifest['order_seed']}-{probe['id']}-{repetition}.\n" + prompt
                     result = measure(config.ollama_url,model,prompt,policy,options,
                                      temperature=config.defaults.temperature,seed=manifest['order_seed'] % (2**31))
                     if not policy.active and result['thinking_observed']:
                         violation(model,'thinking_observed_off',[])
-                    row.update(result,status='ok')
-                    if context == 'grounding':
-                        row['verdict'] = 'invalid' if result['truncated'] else grade_answer(result['answer'],probe)
-                    # Performance output is unnecessary evidence. Never persist reasoning.
-                    if context != 'grounding':
-                        row.pop('answer',None)
+                    if questionnaire:
+                        answer = result.pop('answer')
+                        row.update(result)
+                        if model not in excluded:
+                            summary, verdicts = grade(questionnaire, answer, result['truncated'])
+                            row.update(summary)
+                            evidence = private / f'{count:03}'
+                            evidence.mkdir(mode=0o700)
+                            (evidence / 'response.json').write_text(
+                                json.dumps({'model': model, 'answer': answer, 'verdicts': verdicts}, indent=2) + '\n',
+                                encoding='utf-8',
+                            )
+                            write_rubric(evidence / 'manual-rubric.md', questionnaire)
+                    else:
+                        row.update(result,status='ok')
+                        if context == 'grounding':
+                            row['verdict'] = 'invalid' if result['truncated'] else grade_answer(result['answer'],probe)
+                        else:
+                            row.pop('answer',None)
                 except Exception as exc:
+                    row['status'] = 'error'
                     row['error_type'] = type(exc).__name__  # no provider text or traceback
                 data['observations'].append(row)
                 valid = verify(model)
