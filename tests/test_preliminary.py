@@ -312,6 +312,7 @@ class PreliminaryHTTPTests(unittest.TestCase):
             self.assertEqual([2, 7, 9], manifest['questionnaire']['question_order'])
             report = json.loads((run / 'report.json').read_text())
             self.assertEqual(([], [], []), (report['leaderboard'], report['results'], report['preliminary']))
+            self.assertTrue((run / 'REPORT.md').read_text(encoding='utf-8').startswith('# Questionario / Questionnaire\n'))
             report['questionnaire'][0]['answer'] = 'sensitive-answer'
             (run / 'report.json').write_text(json.dumps(report), encoding='utf-8')
             dataset = build_dashboard_data([run])

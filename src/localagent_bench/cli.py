@@ -179,7 +179,8 @@ def _run_session(config, args: argparse.Namespace) -> int:
         nonlocal reader
         kind = event["type"]
         if kind == "phase":
-            print(f"[{event['provider']}] {event['profile']} · {', '.join(event['models'])}", flush=True)
+            profile = "Questionario / Questionnaire" if event.get("questionnaire") else event["profile"]
+            print(f"[{event['provider']}] {profile} · {', '.join(event['models'])}", flush=True)
         elif kind == "task":
             print(event["line"], flush=True)
         elif kind == "model_wait":

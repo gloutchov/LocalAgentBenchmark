@@ -1,6 +1,6 @@
 # Piano di sviluppo / Development Plan
 
-Versione corrente / Current version: **0.20.0**.
+Versione corrente / Current version: **0.20.1**.
 
 ## Piano esecutivo corrente / Current execution plan
 
@@ -44,6 +44,13 @@ Versione corrente / Current version: **0.20.0**.
 - **Verifiche automatiche / Automated verification** — 291 test riportati da unittest, 286 superati, 5 skip nativi Windows/Linux, incluse le suite JavaScript di dashboard e landing. `compileall` e sei casi validi. / unittest reported 291 tests, with 286 passed and five native Windows/Linux skips, including the dashboard and landing JavaScript suites. Compile and all six cases passed.
 - **Smoke macOS / macOS smoke** — Sessione con Strata e Colibrì sintetici, Pi 1.6.0 e Seatbelt `required`. Due modelli con lo stesso ID ricevono una richiesta ciascuno, con snapshot e seed comuni. Primo esito con 3/3 risposte, secondo troncato con 1/3 recuperata. Prova separata con il modello reale `qwen4-35b-a3b-compact` già residente in Strata: 3/3 risposte, 2/2 verifiche oggettive, una risposta aperta e 16,128 s come durata della richiesta. Controlli di integrità e thinking `off` superati. Usati solo quesiti sintetici nelle richieste. / Synthetic Strata and Colibrì session with live Pi 1.6.0 and Seatbelt `required`. Two models sharing an ID receive one request each under the same snapshot and seed. The first returns 3/3 answers; the truncated second preserves 1/3. A separate live run with Strata's resident `qwen4-35b-a3b-compact` returned 3/3 answers, 2/2 objective checks, and one open answer in 16.128 s. Integrity and thinking `off` passed. All requests used synthetic questions.
 - **UI e limiti / UI and limits** — Tkinter verificato in IT/EN, chiaro/scuro, a 760×720 e 900×720 con ordine del focus, scelta e rimozione del file. Chromium verificato a 1440×900 e 390×844, in IT/EN e chiaro/scuro, con scorrimento da tastiera, nove richieste allo stesso origin loopback e nessun errore JavaScript. Nessuno smoke M21 nativo su Windows/Linux. Le due verifiche storiche M1 e M3 sono registrate come confermate dal progettista. / Tkinter verified in Italian and English, light and dark, at 760×720 and 900×720 with focus order and file selection/removal. Chromium verified at 1440×900 and 390×844 in both languages and themes, with keyboard scrolling, nine same-origin loopback requests, and no JavaScript errors. Native M21 smoke remains macOS-only. The plan records the owner's confirmation of the historical M1 and M3 checks.
+
+### Patch 0.20.1 – Novità della landing e nome Questionario / Landing news and Questionnaire naming
+
+- **Branch e tag / Branch and tag** — `docs/landing-preliminary-2`, `v0.20.1`.
+- **Modifiche / Changes** — Novità presenta Selezione libera e Questionario in verticale. Metodo apre con le misure di Preliminary. I sottotitoli dei capitoli perdono i prefissi numerici. Il nome Questionario compare nel Percorso Rapido, nella CLI, nella dashboard e nel report. / What's new stacks Custom selection and Questionnaire. Method opens with the Preliminary measurements. Chapter labels omit numeric prefixes. Questionnaire is named consistently in the guided launcher, CLI, dashboard, and report.
+- **Verifiche / Verification** — Test Python e JavaScript, validazione dei casi, Chromium desktop e mobile in IT/EN con i tre temi, navigazione da tastiera e verifica Tkinter. La pubblicazione usa il workflow Pages esistente dopo la CI. / Python and JavaScript tests, case validation, Chromium desktop and mobile in IT/EN with all three themes, keyboard navigation, and Tkinter verification. Publication uses the existing Pages workflow after CI.
+- **Stato / Status** — Anteprima verificata e chiusura approvata dal progettista il 19 dicembre 2026. / Preview reviewed and closeout approved by the owner on December 19, 2026.
 
 ### C18 – Una sessione con modelli di più provider / One session for models across providers
 

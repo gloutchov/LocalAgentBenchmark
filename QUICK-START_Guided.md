@@ -4,13 +4,13 @@ Questa procedura confronta i modelli di un provider locale scelto tra quelli con
 
 This workflow compares models from one of the local providers configured in `benchmark.json`: Ollama, LM Studio, the llama.cpp router, Unsloth, Colibrì, and Strata. See [QUICK-START_LocalProviders.md](QUICK-START_LocalProviders.md). After explicit confirmation it optionally runs Preliminary, then runs `smoke` on every selected model, promotes up to four rankable models to `standard`, up to two to `full`, and opens the official dashboard on the three funnel runs plus optional Preliminary.
 
-In **Selezione libera**, premi **Scegli questionario…** per usare Preliminary 2. Se vuoi eseguire solo il questionario, apri **Prove** e usa **Deseleziona**, poi **Usa la selezione**. I casi che lasci spuntati vengono eseguiti dopo il questionario. Il nome del file appare nella conferma. **Rimuovi questionario** ripristina la scelta del Preliminary sintetico nel pannello Prove. [Guida al formato e ai risultati](QUICK-START_Preliminary.md#preliminary-2--questionario-locale--local-questionnaire)
+In **Selezione libera**, premi **Questionario…** per avviare il Questionario. Se vuoi eseguire solo il questionario, apri **Prove** e usa **Deseleziona**, poi **Usa la selezione**. I casi che lasci spuntati vengono eseguiti dopo il questionario. Il nome del file appare nella conferma. **Rimuovi questionario** ripristina la scelta del Preliminary sintetico nel pannello Prove. [Guida al formato e ai risultati](QUICK-START_Preliminary.md#questionario--questionnaire)
 
-In **Custom selection**, click **Choose questionnaire…** to run Preliminary 2. For a questionnaire-only run, open **Tests**, click **Clear selection**, then **Use selection**. Any cases you leave checked run afterwards. The confirmation shows the filename. **Remove questionnaire** restores the synthetic Preliminary option in the Tests panel. [Input and results guide](QUICK-START_Preliminary.md#preliminary-2--questionario-locale--local-questionnaire)
+In **Custom selection**, click **Questionnaire…** to run the Questionnaire. For a questionnaire-only run, open **Tests**, click **Clear selection**, then **Use selection**. Any cases you leave checked run afterwards. The confirmation shows the filename. **Remove questionnaire** restores the synthetic Preliminary option in the Tests panel. [Input and results guide](QUICK-START_Preliminary.md#questionario--questionnaire)
 
 ## Requisiti / Requirements
 
-- checkout sorgente completo di LocalAgent Benchmark 0.20.0;
+- checkout sorgente completo di LocalAgent Benchmark 0.20.1;
 - Python 3.10 o successivo con Tkinter;
 - Git;
 - provider locale configurato su loopback con almeno un modello tool-capable;

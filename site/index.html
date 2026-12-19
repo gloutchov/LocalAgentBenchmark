@@ -138,20 +138,37 @@
         </ol>
       </section>
 
-      <section class="section section-news" id="news" aria-labelledby="preliminary-title">
-        <div class="news-heading">
-          <div><p class="section-index" data-i18n="news_index"></p><h2 id="preliminary-title" data-i18n="preliminary_title"></h2></div>
-          <div class="news-summary"><p data-i18n="preliminary_text"></p>
-          <a class="text-link" href="https://github.com/gloutchov/LocalAgentBenchmark/blob/main/QUICK-START_Preliminary.md" rel="noreferrer" data-i18n="preliminary_guide"></a></div>
+      <section class="section section-news" id="news" aria-labelledby="news-title">
+        <div class="section-heading">
+          <h2 id="news-title" data-i18n="news_index"></h2>
         </div>
-        <ul class="quick-notes"><li data-i18n="preliminary_speed"></li><li data-i18n="preliminary_grounding"></li><li data-i18n="preliminary_independent"></li></ul>
+        <div class="news-items">
+          <article>
+            <div>
+              <p class="section-index" data-i18n="news_selection_index"></p>
+              <h3 data-i18n="news_selection_title"></h3>
+            </div>
+            <div class="news-summary">
+              <p data-i18n="news_selection_text"></p>
+              <a class="text-link" href="https://github.com/gloutchov/LocalAgentBenchmark/blob/main/QUICK-START_Guided.md#selezione-libera--custom-selection" rel="noreferrer" data-i18n="news_selection_link"></a>
+            </div>
+          </article>
+          <article>
+            <div>
+              <p class="section-index" data-i18n="news_questionnaire_index"></p>
+              <h3 data-i18n="news_questionnaire_title"></h3>
+            </div>
+            <div class="news-summary">
+              <p data-i18n="news_questionnaire_text"></p>
+              <a class="text-link" href="https://github.com/gloutchov/LocalAgentBenchmark/blob/main/QUICK-START_Preliminary.md#questionario--questionnaire" rel="noreferrer" data-i18n="news_questionnaire_link"></a>
+            </div>
+          </article>
+        </div>
       </section>
-
-
 
       <section class="section section-measure" id="why">
         <div class="section-heading">
-          <p class="section-index">01 — <span data-i18n="why_index"></span></p>
+          <p class="section-index" data-i18n="why_index"></p>
           <h2 data-i18n="why_title"></h2>
           <p data-i18n="why_intro"></p>
         </div>
@@ -208,48 +225,61 @@
       </section>
       </section>
 
-      <section class="section section-method" id="method">
-        <div class="section-heading heading-split">
-          <div>
-            <p class="section-index">02 — <span data-i18n="method_index"></span></p>
-            <h2 data-i18n="method_title"></h2>
+      <section class="section section-method" id="method" aria-labelledby="method-heading">
+        <h2 class="section-index" id="method-heading" data-i18n="method_index"></h2>
+        <div class="method-preliminary">
+          <div class="news-heading">
+            <h3 id="preliminary-title" data-i18n="preliminary_title"></h3>
+            <div class="news-summary">
+              <p data-i18n="preliminary_text"></p>
+              <a class="text-link" href="https://github.com/gloutchov/LocalAgentBenchmark/blob/main/QUICK-START_Preliminary.md" rel="noreferrer" data-i18n="preliminary_guide"></a>
+            </div>
           </div>
+          <ul class="quick-notes">
+            <li data-i18n="preliminary_speed"></li>
+            <li data-i18n="preliminary_grounding"></li>
+            <li data-i18n="preliminary_independent"></li>
+          </ul>
+        </div>
+
+        <div class="section-heading heading-split">
+          <h3 data-i18n="method_title"></h3>
           <p data-i18n="method_intro"></p>
         </div>
 
         <ol class="method-steps">
           <li>
             <span>01</span>
-            <div><h3 data-i18n="method_snapshot_title"></h3><p data-i18n="method_snapshot_text"></p></div>
+            <div><h4 data-i18n="method_snapshot_title"></h4><p data-i18n="method_snapshot_text"></p></div>
           </li>
           <li>
             <span>02</span>
-            <div><h3 data-i18n="method_run_title"></h3><p data-i18n="method_run_text"></p></div>
+            <div><h4 data-i18n="method_run_title"></h4><p data-i18n="method_run_text"></p></div>
           </li>
           <li>
             <span>03</span>
-            <div><h3 data-i18n="method_grade_title"></h3><p data-i18n="method_grade_text"></p></div>
+            <div><h4 data-i18n="method_grade_title"></h4><p data-i18n="method_grade_text"></p></div>
           </li>
           <li>
             <span>04</span>
-            <div><h3 data-i18n="method_read_title"></h3><p data-i18n="method_read_text"></p></div>
+            <div><h4 data-i18n="method_read_title"></h4><p data-i18n="method_read_text"></p></div>
           </li>
         </ol>
 
         <div class="control-band">
           <div>
             <p class="micro-label" data-i18n="control_thinking_label"></p>
-            <h3 data-i18n="control_thinking_title"></h3>
+            <h4 data-i18n="control_thinking_title"></h4>
             <p data-i18n="control_thinking_text"></p>
           </div>
           <div>
             <p class="micro-label" data-i18n="control_sandbox_label"></p>
-            <h3 data-i18n="control_sandbox_title"></h3>
+            <h4 data-i18n="control_sandbox_title"></h4>
             <p data-i18n="control_sandbox_text"></p>
           </div>
           <div>
             <p class="micro-label" data-i18n="control_integrity_label"></p>
-            <h3 data-i18n="control_integrity_title"></h3>
+            <h4 data-i18n="control_integrity_title"></h4>
             <p data-i18n="control_integrity_text"></p>
           </div>
         </div>
@@ -258,7 +288,7 @@
       <section class="section section-quick" id="quick">
         <div class="section-heading heading-split">
           <div>
-            <p class="section-index">03 — <span data-i18n="quick_index"></span></p>
+            <p class="section-index" data-i18n="quick_index"></p>
             <h2 data-i18n="quick_title"></h2>
           </div>
           <div>
@@ -290,7 +320,7 @@
 
       <section class="section section-start" id="immersion">
         <div class="start-copy">
-          <p class="section-index">04 — <span data-i18n="immersion_index"></span></p>
+          <p class="section-index" data-i18n="immersion_index"></p>
           <h2 data-i18n="immersion_title"></h2>
           <p data-i18n="immersion_intro"></p>
           <a class="text-link immersion-link" href="https://github.com/gloutchov/LocalAgentBenchmark/blob/main/QUICK-START_Showcase.md" rel="noreferrer"><span data-i18n="immersion_showcase_guide"></span><span aria-hidden="true"> ↗</span></a>
@@ -315,7 +345,7 @@
 
       <section class="section section-dashboard" id="dashboard">
         <div class="dashboard-copy">
-          <p class="section-index">05 — <span data-i18n="dashboard_index"></span></p>
+          <p class="section-index" data-i18n="dashboard_index"></p>
           <h2 data-i18n="dashboard_title"></h2>
           <p class="dashboard-intro" data-i18n="dashboard_intro"></p>
           <ul class="plain-list">
@@ -337,7 +367,7 @@
 
       <section class="section section-limits" id="interpretation">
         <div>
-          <p class="section-index">06 — <span data-i18n="limits_index"></span></p>
+          <p class="section-index" data-i18n="limits_index"></p>
           <h2 data-i18n="limits_title"></h2>
         </div>
         <div class="limits-grid">
@@ -360,7 +390,7 @@
 
       <section class="section section-begin" id="start">
         <div class="start-copy">
-          <p class="section-index">07 — <span data-i18n="start_index"></span></p>
+          <p class="section-index" data-i18n="start_index"></p>
           <h2 data-i18n="start_title"></h2>
           <p data-i18n="start_intro"></p>
           <div class="begin-actions">
@@ -382,7 +412,7 @@
       <section class="section section-docs" id="docs">
         <div class="section-heading heading-split">
           <div>
-            <p class="section-index">08 — <span data-i18n="docs_index"></span></p>
+            <p class="section-index" data-i18n="docs_index"></p>
             <h2 data-i18n="docs_title"></h2>
           </div>
           <p data-i18n="docs_intro"></p>

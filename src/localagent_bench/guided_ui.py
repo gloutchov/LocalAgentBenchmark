@@ -68,7 +68,7 @@ TEXT = {
         "case_preliminary_description": "Misura la rapidità di risposta e quanto bene il modello usa le informazioni fornite.",
         "case_clear": "Deseleziona",
         "case_apply": "Usa la selezione",
-        "questionnaire": "Preliminary 2",
+        "questionnaire": "Questionario",
         "questionnaire_pick": "Scegli questionario…",
         "questionnaire_remove": "Rimuovi questionario",
         "questionnaire_file": "File di testo",
@@ -160,7 +160,7 @@ TEXT = {
         "case_preliminary_description": "Measures response speed and how well the model uses the information it is given.",
         "case_clear": "Clear selection",
         "case_apply": "Use selection",
-        "questionnaire": "Preliminary 2",
+        "questionnaire": "Questionnaire",
         "questionnaire_pick": "Choose questionnaire…",
         "questionnaire_remove": "Remove questionnaire",
         "questionnaire_file": "Text file",
@@ -902,9 +902,9 @@ class GuidedWindow:
         if custom:
             self.preliminary_toggle.pack_forget()
             count = len(self.selected_case_ids) + bool(self.custom_preliminary or self.questionnaire_path)
-            self.questionnaire_button.configure(text=self.text(
-                "questionnaire_remove" if self.questionnaire_path else "questionnaire_pick"
-            ))
+            label = (self.text("questionnaire_remove") if self.questionnaire_path
+                     else f"{self.text('questionnaire')}…")
+            self.questionnaire_button.configure(text=label)
             self.case_picker.configure(text=self.text("case_button", count=count))
             self.case_picker.pack(side="left")
             self.questionnaire_button.pack(side="left", padx=(8, 0))
@@ -1176,12 +1176,17 @@ class GuidedWindow:
                 self.progress.configure(maximum=self.phase_total)
             self.active_phase = int(event["index"])
             self.progress_var.set(self.active_phase - 1)
+            profile = event["profile"]
+            if event.get("questionnaire"):
+                profile = self.text("questionnaire")
+            elif profile == CUSTOM_PROFILE:
+                profile = self.text("custom_mode")
             self.status_var.set(
                 self.text(
                     "multi_running" if "provider" in event else "running",
                     index=event["index"], total=event["total"],
                     provider=PROVIDER_NAMES.get(event.get("provider"), ""),
-                    profile=self.text("custom_mode") if event["profile"] == CUSTOM_PROFILE else event["profile"],
+                    profile=profile,
                     count=len(event["models"]),
                 )
             )
