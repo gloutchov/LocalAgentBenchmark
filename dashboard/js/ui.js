@@ -558,7 +558,8 @@
       const outcome = row.reason
         ? t(translatedReasons.has(row.reason) ? `session_${row.reason}` : "session_unclassified")
         : t(`session_${row.status}`);
-      const values = [Core.PROVIDER_LABELS[row.provider], row.model, row.profile, outcome,
+      const profile = session.questionnaire && row.profile === "preliminary" ? t("questionnaire") : row.profile;
+      const values = [Core.PROVIDER_LABELS[row.provider], row.model, profile, outcome,
         row.manual_wait_seconds === null ? "—" : formatNumber(row.manual_wait_seconds, 2) + " s"];
       const line = body.insertRow();
       values.forEach((value) => line.append(element("td", "", value)));

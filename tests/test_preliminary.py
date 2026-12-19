@@ -141,7 +141,7 @@ class QuestionnaireTests(unittest.TestCase):
             if hasattr(Path, "symlink_to"):
                 try:
                     (path.parent / 'alias.txt').symlink_to(path)
-                except OSError:
+                except (OSError, NotImplementedError):
                     pass
                 else:
                     with self.assertRaises(QuestionnaireError):

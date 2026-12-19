@@ -103,9 +103,12 @@
 
   function renderQuestionnaire(group, rows) {
     const keys = ["model", "state", "questionnaire_answered", "questionnaire_missing", "questionnaire_correct",
-      "questionnaire_incorrect", "questionnaire_manual", "preliminary_first", "duration", "questionnaire_input", "questionnaire_output"];
+      "questionnaire_incorrect", "questionnaire_manual", "preliminary_first", "questionnaire_duration", "questionnaire_input", "questionnaire_output"];
     group.append(node("h4", "", t("questionnaire")));
     const summary = table(keys, "questionnaire");
+    summary.wrapper.tabIndex = 0;
+    summary.wrapper.setAttribute("role", "region");
+    summary.wrapper.setAttribute("aria-label", t("questionnaire"));
     for (const row of rows) {
       const fraction = (value, total) => value === null || total === 0 ? t("unknown") : `${value}/${total}`;
       appendRow(summary.body, [row.model, t(`questionnaire_${row.status}`), fraction(row.answered, row.questions),
@@ -121,6 +124,8 @@
     const rows = view.preliminary || [];
     const questionnaire = view.questionnaire || [];
     panel.hidden = rows.length === 0 && questionnaire.length === 0;
+    panel.querySelector("h2").textContent = t(rows.length ? "preliminary_title" : "questionnaire");
+    panel.querySelector("p").textContent = t(rows.length ? "preliminary_note" : "questionnaire_note");
     container.replaceChildren();
     for (const run of view.runs.filter((item) => item.profile === "preliminary")) {
       const selected = rows.filter((row) => row.run_id === run.id);
