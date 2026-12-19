@@ -101,11 +101,24 @@ class LandingPageTests(unittest.TestCase):
             links,
         )
 
-    def test_preliminary_news_and_grouped_navigation_follow_requested_order(self) -> None:
-        index, parser = self.parse("index.html")
-        news = index.split('id="news"',1)[1].split('</section>',1)[0]
-        self.assertIn('data-i18n="preliminary_title"', news)
+    def test_latest_news_and_preliminary_method_follow_requested_order(self) -> None:
+        index, _ = self.parse("index.html")
+        news = index.split('id="news"', 1)[1].split('</section>', 1)[0]
+        self.assertNotRegex(index, r'class="section-index"[^>]*>\d{2}\s*[—–-]')
+        self.assertLess(news.index('data-i18n="news_selection_index"'), news.index('data-i18n="news_selection_title"'))
+        self.assertLess(news.index('data-i18n="news_selection_title"'), news.index('data-i18n="news_questionnaire_index"'))
+        self.assertIn('QUICK-START_Guided.md#selezione-libera--custom-selection', news)
+        self.assertLess(news.index('data-i18n="news_questionnaire_index"'), news.index('data-i18n="news_questionnaire_title"'))
+        self.assertIn('QUICK-START_Preliminary.md#questionario--questionnaire', news)
+        self.assertNotIn('data-i18n="preliminary_title"', news)
         self.assertNotIn('provider_update_title', news)
+
+        method = index.split('id="method"', 1)[1].split('</section>', 1)[0]
+        method_heading = method.index('data-i18n="method_title"')
+        for key in ("preliminary_title", "preliminary_text", "preliminary_guide", "preliminary_speed",
+                    "preliminary_grounding", "preliminary_independent"):
+            self.assertLess(method.index(f'data-i18n="{key}"'), method_heading)
+
         self.assertLess(index.index('id="news"'),index.index('id="why"'))
         self.assertLess(index.index('id="why"'),index.index('id="providers"'))
         self.assertLess(index.index('id="providers"'),index.index('id="method"'))

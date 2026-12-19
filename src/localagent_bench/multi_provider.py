@@ -266,6 +266,8 @@ class MultiProviderSession:
                         "provider": kind, "profile": name, "models": models, "status": "running",
                         "seed": seeds[name], "run_directory": _relative(output, self.config.root),
                     }
+                    if questionnaire and name == "preliminary":
+                        phase["questionnaire"] = True
                     payload["phases"].append(phase)
                     save()
                     if callback:
@@ -305,7 +307,6 @@ class MultiProviderSession:
                     command.extend(("--session-input-hash", snapshot_hash))
                     if questionnaire and name == "preliminary":
                         command.extend(("--questionnaire", str(questionnaire.path.relative_to(self.config.root.resolve()))))
-                        phase["questionnaire"] = True
                     result = self.guided.process_runner.run(
                         command, cwd=self.config.root, cancel_event=self.cancel_event,
                         on_line=lambda line: provider._emit_line(name, line, callback),

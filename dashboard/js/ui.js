@@ -580,7 +580,7 @@
         const details = element("details", "run-card");
         const summary = document.createElement("summary");
         const title = element("span", "run-summary-main");
-        title.append(element("strong", "", run.id), badge(run.profile, "profile"));
+        title.append(element("strong", "", run.id), badge(run.questionnaire?.length ? t("questionnaire") : run.profile, "profile"));
         summary.append(title, element("span", "run-date", formatDate(run.finished_at)));
         const grid = element("dl", "metadata-grid");
         const thinking = run.thinking_control || {

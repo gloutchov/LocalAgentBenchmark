@@ -1,6 +1,6 @@
 # Mappa repository / Repository Map
 
-Versione / Version **0.20.0**. `src/localagent_bench/questionnaire.py` valida, congela e valuta i questionari. `questionnaire_report.py` produce il riepilogo. `questions/` contiene file locali ignorati da Git. `benchmark-context/questionnaire/` e `questionnaire-private/` sotto i risultati contengono rispettivamente fonte congelata e risposte con rubrica. La dashboard schema 6 espone solo misure e conteggi.
+Versione / Version **0.20.1**. `src/localagent_bench/questionnaire.py` valida, congela e valuta i questionari. `questionnaire_report.py` produce il riepilogo. `questions/` contiene file locali ignorati da Git. `benchmark-context/questionnaire/` e `questionnaire-private/` sotto i risultati contengono rispettivamente fonte congelata e risposte con rubrica. La dashboard schema 6 espone solo misure e conteggi.
 
 `src/localagent_bench/questionnaire.py` validates, freezes, and grades questionnaires. `questionnaire_report.py` builds the summary. Git ignores the local files under `questions/`. Within results, `benchmark-context/questionnaire/` stores the frozen source and `questionnaire-private/` stores answers and the rubric. Dashboard schema 6 exposes only measurements and counts.
 
@@ -23,7 +23,7 @@ Versione / Version **0.20.0**. `src/localagent_bench/questionnaire.py` valida, c
 │   │   └── preliminary.js         # tabelle titolate, valori mancanti e grafici descrittivi accessibili
 │   └── tests/dashboard.test.js     # trasformazioni, fixture, i18n e vincoli statici
 ├── site/                           # landing page pubblica statica per GitHub Pages
-│   ├── index.html                  # CTA, Novità Preliminary, provider in Cosa misura, menu raggruppati e documentazione
+│   ├── index.html                  # CTA, Novità Selezione libera e questionario, Preliminary in Metodo, provider e guide
 │   ├── 404.html                    # fallback bilingue compatibile con /LocalAgentBenchmark/
 │   ├── css/styles.css              # griglia, temi, responsive, focus e reduced motion
 │   ├── js/                         # bootstrap tema, dizionari, preferenze e interazioni

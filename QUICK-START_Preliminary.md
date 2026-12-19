@@ -1,6 +1,8 @@
 # Preliminary — reattività e affidabilità / responsiveness and grounding
 
-## Preliminary 2 · Questionario locale / Local questionnaire
+<a name="preliminary-2--questionario-locale--local-questionnaire"></a>
+
+## Questionario / Questionnaire
 
 **Italiano.** Crea `questions/Domande.txt` nella root del progetto. Scrivi da 1 a 100 domande in UTF-8. Inizia ogni domanda al margine sinistro con il suo numero in ordine crescente, seguito da `.` o `)` e da uno spazio. Titoli e righe di continuazione possono restare nel testo. Il file può occupare al massimo 64 KiB.
 
@@ -24,13 +26,13 @@ python3 benchmark.py run --profile preliminary --models NOME_MODELLO --questionn
 python3 benchmark.py session --model ollama=NOME_MODELLO --questionnaire questions/Domande.txt
 ```
 
-Nel Percorso Rapido scegli **Selezione libera**, poi **Scegli questionario…**. Il questionario prende il posto del Preliminary sintetico per quella selezione. Puoi abbinarlo ai casi. Scegli esplicitamente il file da inviare all'endpoint loopback configurato e usa un provider locale di cui ti fidi. Le copie congelate stanno in `benchmark-context/questionnaire/` e le risposte con rubrica in `questionnaire-private/` sotto i risultati. Il report e la dashboard espongono solo esiti, tempi, token e conteggi. La rubrica resta locale e non alimenta la classifica.
+Nel Percorso Rapido scegli **Selezione libera**, poi **Questionario…**. Il questionario prende il posto del Preliminary sintetico per quella selezione. Puoi abbinarlo ai casi. Scegli esplicitamente il file da inviare all'endpoint loopback configurato e usa un provider locale di cui ti fidi. Le copie congelate stanno in `benchmark-context/questionnaire/` e le risposte con rubrica in `questionnaire-private/` sotto i risultati. Il report e la dashboard espongono solo esiti, tempi, token e conteggi. La rubrica resta locale e non alimenta la classifica.
 
 **English.** Create `questions/Domande.txt` in the project root. Write 1 to 100 UTF-8 questions. Start each question at the left margin with its number in ascending order, followed by `.` or `)` and a space. Section headings and continuation lines can stay in the text. The file limit is 64 KiB.
 
 To grade an objective question, create the optional `questions/Domande.answers.json` file alongside it. List accepted variants by question number, as in the example above. Matching ignores case and whitespace differences. Questions without a key use a manual rubric for accuracy, coverage, and clarity. Each model gets one fresh request after preflight and warmup. The runner records omissions, empty answers, invalid format, and provider-reported truncation. For a truncated output, it counts any complete JSON answers it can recover. Token counts are N/A when the provider omits them. The request uses `defaults.max_tokens`, the general timeout up to 1,200 seconds or explicit `--timeout`, and the `preliminary` streaming limits.
 
-In the guided launcher, choose **Custom selection**, then **Choose questionnaire…**. The questionnaire takes the place of synthetic Preliminary for that selection. You can combine it with selected cases. Select the file you intend to send to the configured loopback endpoint and use a local provider you trust. Frozen inputs live in `benchmark-context/questionnaire/` and answers and rubrics in `questionnaire-private/` under results. The report and dashboard show only outcomes, timings, tokens, and counts. The rubric stays local and has no effect on the ranking.
+In the guided launcher, choose **Custom selection**, then **Questionnaire…**. The questionnaire takes the place of synthetic Preliminary for that selection. You can combine it with selected cases. Select the file you intend to send to the configured loopback endpoint and use a local provider you trust. Frozen inputs live in `benchmark-context/questionnaire/` and answers and rubrics in `questionnaire-private/` under results. The report and dashboard show only outcomes, timings, tokens, and counts. The rubric stays local and has no effect on the ranking.
 
 ## Preliminary sintetico / Synthetic Preliminary
 

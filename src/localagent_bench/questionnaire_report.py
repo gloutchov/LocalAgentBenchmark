@@ -31,7 +31,7 @@ def summarize(manifest: dict[str, Any], excluded: set[str]) -> list[dict[str, An
 
 def markdown(rows: list[dict[str, Any]]) -> str:
     lines = [
-        "# Preliminary 2 · Questionario / Questionnaire",
+        "# Questionario / Questionnaire",
         "",
         "| Modello / Model | Esito / Status | Risposte / Answers | Mancanti / Missing | "
         "Corrette / Correct | Errate / Incorrect | Da valutare / To review | Primo testo / First text (s) | "

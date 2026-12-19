@@ -1,6 +1,6 @@
 # User Manual – LocalAgent Benchmark
 
-Version **0.20.0**. The quick path and `session` command queue models from different providers. See the [Colibrì setup](QUICK-START_LocalProviders.md#colibrì) and the [guide to comparing models with Unsloth](QUICK-START_Colibri-Unsloth.md).
+Version **0.20.1**. The quick path and `session` command queue models from different providers. See the [Colibrì setup](QUICK-START_LocalProviders.md#colibrì) and the [guide to comparing models with Unsloth](QUICK-START_Colibri-Unsloth.md).
 
 ## 1. Purpose
 
@@ -197,7 +197,7 @@ The public landing page is maintained under `site/` and is published at `https:/
 python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-Open `http://127.0.0.1:8000/` and stop the server with `Ctrl+C`. The introduction immediately offers buttons for the repository, latest release, and quick path. “What’s new” opens the section for Ollama, LM Studio, and llama.cpp before point 01, with a link to the provider guide. The rest of the page covers criteria, profiles, method, controls, dashboard, and documentation. It is not the results dashboard and never reads `results/` directories.
+Open `http://127.0.0.1:8000/` and stop the server with `Ctrl+C`. The introduction immediately offers buttons for the repository, latest release, and quick path. “What’s new” presents Custom selection in the quick path and the Questionnaire. The provider guide is linked from “What it measures.” The rest of the page covers criteria, profiles, method, controls, dashboard, and documentation. It is not the results dashboard and never reads `results/` directories.
 
 The initial language follows the browser: Italian for Italian locales and English otherwise. The selector provides a manual override. Theme can be automatic, light, or dark. Only these two preferences are stored in `localStorage`; the page has no cookies, forms, analytics, or telemetry. Every runtime asset is local. External links perform a normal navigation only when activated.
 
@@ -317,9 +317,9 @@ Do not add private data, real repositories, or credentials to cases. Manifests a
 - Guided launchers are source scripts rather than signed installers or native apps; Linux double-click behavior depends on the file manager, and the Python distribution must include Tkinter.
 - A cancelled or failed guided session is preserved but cannot resume from its interrupted stage; the dashboard can still reopen one to four available runs without starting a new benchmark.
 
-## Preliminary 2 questionnaire
+## Questionnaire
 
-In **Custom selection**, use **Choose questionnaire…** and select a numbered UTF-8 file in `questions/`. In **Tests**, you can run just the questionnaire or add one or more cases. From the CLI, run `python3 benchmark.py run --profile preliminary --models MODEL_NAME --questionnaire questions/Domande.txt`. The dashboard shows one row per model with omissions, truncation, timings, tokens, and grading counts. Review open answers with the rubric in the local artifacts. [Format, answer key, and privacy](QUICK-START_Preliminary.md#preliminary-2--questionario-locale--local-questionnaire)
+In **Custom selection**, use **Questionnaire…** and select a numbered UTF-8 file in `questions/`. In **Tests**, you can run just the questionnaire or add one or more cases. From the CLI, run `python3 benchmark.py run --profile preliminary --models MODEL_NAME --questionnaire questions/Domande.txt`. The dashboard shows one row per model with omissions, truncation, timings, tokens, and grading counts. Review open answers with the rubric in the local artifacts. [Format, answer key, and privacy](QUICK-START_Preliminary.md#questionario--questionnaire)
 
 ## Preliminary: describe models before coding tasks
 
@@ -327,4 +327,4 @@ Run `python3 benchmark.py run --profile preliminary --models MODEL --thinking of
 
 The dashboard provides separate descriptive medians/ranges and counts for known answers, missing information, false premises, unsupported answers and unnecessary abstentions. N/A values, truncation and technical failures remain explicit. This is neither a universal hallucination rate nor a verified cold-start measurement. HTTP probes have no tools; recorded sandbox enforcement covers the Pi contract gate. [Complete configuration, privacy and troubleshooting](QUICK-START_Preliminary.md).
 
-The Preliminary dashboard separates and titles performance and grounding tables, with bar charts for each run/thinking cohort. Missing values remain unavailable without fabricated intervals or bars. On the landing page, What’s new describes Preliminary; Real measurements and Immediate answers group the chapters. Providers sit within What it measures (`#providers`), Full immersion precedes the dashboard, and Get started links to documentation.
+The Preliminary dashboard separates and titles performance and grounding tables, with bar charts for each run/thinking cohort. Missing values remain unavailable without fabricated intervals or bars. On the landing page, Preliminary measurements open the “Method” chapter under “Real measurements.” Providers sit within What it measures (`#providers`), Full immersion precedes the dashboard, and Get started links to documentation.

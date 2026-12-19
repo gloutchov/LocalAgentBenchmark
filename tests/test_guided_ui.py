@@ -191,7 +191,7 @@ class GuidedUiTests(unittest.TestCase):
                 sandbox="required", preliminary=True, callback=window.events.put,
                 questionnaire_path=window.questionnaire_path,
             )
-            self.assertIn("synthetic.txt", dialog.askyesno.call_args.args[1])
+            self.assertIn("Questionario (synthetic.txt)", dialog.askyesno.call_args.args[1])
             self.assertEqual(1, window.phase_total)
         window.orchestrators["ollama"].run.assert_not_called()
         window.orchestrators["unsloth"].run.assert_called_once_with(
