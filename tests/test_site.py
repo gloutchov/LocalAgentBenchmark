@@ -48,6 +48,8 @@ class LandingPageTests(unittest.TestCase):
             "assets/dashboard-overview.png", "assets/dashboard-overview.webp",
             "assets/dashboard-efficiency.png", "assets/dashboard-efficiency.webp",
             "assets/guided-progress.png", "assets/guided-progress.webp",
+            "assets/guided-dashboard-controls.png", "assets/guided-dashboard-controls.webp",
+            "assets/dashboard-overall.png", "assets/dashboard-overall.webp",
         }
         missing = sorted(item for item in required if not (SITE / item).is_file())
         self.assertEqual([], missing)
@@ -75,11 +77,11 @@ class LandingPageTests(unittest.TestCase):
         index, parser = self.parse("index.html")
         anchors = {link["href"][1:] for link in parser.links if link.get("href", "").startswith("#")}
         self.assertTrue(anchors.issubset(parser.ids), anchors - parser.ids)
-        section_ids = ("news", "why", "method", "quick", "dashboard", "interpretation", "immersion", "start", "docs")
+        section_ids = ("news", "why", "method", "quick", "questionnaire", "dashboard", "interpretation", "immersion", "start", "docs")
         self.assertTrue({"top", *section_ids}.issubset(parser.ids))
         for section_id, key in zip(
             section_ids,
-            ("news_index", "why_index", "method_index", "quick_index", "dashboard_index", "limits_index", "immersion_index", "start_index", "docs_index"),
+            ("news_index", "why_index", "method_index", "quick_index", "questionnaire_index", "dashboard_index", "limits_index", "immersion_index", "start_index", "docs_index"),
             strict=True,
         ):
             if section_id != "docs":
@@ -105,13 +107,23 @@ class LandingPageTests(unittest.TestCase):
         index, _ = self.parse("index.html")
         news = index.split('id="news"', 1)[1].split('</section>', 1)[0]
         self.assertNotRegex(index, r'class="section-index"[^>]*>\d{2}\s*[—–-]')
-        self.assertLess(news.index('data-i18n="news_selection_index"'), news.index('data-i18n="news_selection_title"'))
-        self.assertLess(news.index('data-i18n="news_selection_title"'), news.index('data-i18n="news_questionnaire_index"'))
-        self.assertIn('QUICK-START_Guided.md#selezione-libera--custom-selection', news)
-        self.assertLess(news.index('data-i18n="news_questionnaire_index"'), news.index('data-i18n="news_questionnaire_title"'))
-        self.assertIn('QUICK-START_Preliminary.md#questionario--questionnaire', news)
+        titles = ["news_history_title", "news_overall_title", "news_providers_title"]
+        positions = [news.index(f'data-i18n="{title}"') for title in titles]
+        self.assertEqual(positions, sorted(positions))
+        for filename in ("assets/guided-dashboard-controls.png", "assets/dashboard-overall.png"):
+            self.assertIn(f'src="{filename}"', news)
+        self.assertNotIn('data-i18n="quick_selection_title"', news)
+        self.assertNotIn('data-i18n="questionnaire_title"', news)
         self.assertNotIn('data-i18n="preliminary_title"', news)
-        self.assertNotIn('provider_update_title', news)
+        self.assertNotIn("provider_update_title", news)
+
+        quick = index.split('id="quick"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('data-i18n="quick_selection_title"', quick)
+        self.assertIn("QUICK-START_Guided.md#selezione-libera--custom-selection", quick)
+
+        questionnaire = index.split('id="questionnaire"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('data-i18n="questionnaire_title"', questionnaire)
+        self.assertIn("QUICK-START_Preliminary.md#questionario--questionnaire", questionnaire)
 
         method = index.split('id="method"', 1)[1].split('</section>', 1)[0]
         method_heading = method.index('data-i18n="method_title"')
@@ -123,14 +135,15 @@ class LandingPageTests(unittest.TestCase):
         self.assertLess(index.index('id="why"'),index.index('id="providers"'))
         self.assertLess(index.index('id="providers"'),index.index('id="method"'))
         self.assertLess(index.index('id="quick"'),index.index('id="immersion"'))
-        self.assertLess(index.index('id="immersion"'),index.index('id="dashboard"'))
+        self.assertLess(index.index('id="immersion"'), index.index('id="questionnaire"'))
+        self.assertRegex(index, r'id="questionnaire"(?:(?!</section>)[\s\S])*</section>\s*<section [^>]+id="dashboard"')
         nav = index.split('<nav class="primary-nav"',1)[1].split('</nav>',1)[0]
         groups = re.findall(r'<details.*?</details>',nav,re.S)
         self.assertEqual(2,len(groups))
         self.assertIn('data-i18n="nav_measure"',groups[0])
         self.assertEqual(['why','providers','method','quick','immersion'],re.findall(r'href="#([^"]+)"',groups[0]))
         self.assertIn('data-i18n="nav_answers"',groups[1])
-        self.assertEqual(['dashboard','interpretation'],re.findall(r'href="#([^"]+)"',groups[1]))
+        self.assertEqual(['questionnaire','dashboard','interpretation'],re.findall(r'href="#([^"]+)"',groups[1]))
         self.assertNotIn('href="#docs"',nav)
         self.assertNotIn('href="#preliminary"',nav)
         providers = index.split('id="providers"',1)[1].split('</section>',1)[0]
