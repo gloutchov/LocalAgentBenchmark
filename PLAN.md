@@ -6,9 +6,9 @@ Versione corrente / Current version: **0.21.0**.
 
 **C18** è integrata e verificata. Il checkpoint remoto e la release sorgente `v0.17.0` sono pubblicati.
 
-### M22 – Storico benchmark e confronti multiprovider / Benchmark history and multi-provider comparisons
+### C22 – Storico benchmark e confronti multiprovider / Benchmark history and multi-provider comparisons
 
-- **Stato / Status** — Implementata e verificata in locale, in attesa di controllo. La base include la patch dashboard e riapertura di sessione provata sul commit `d4f8aef`. / Implemented and verified locally, awaiting review. The base includes the dashboard and session reopening patch reviewed at `d4f8aef`.
+- **Stato / Status** — Completata. Il progettista ha provato e approvato il commit `e815b5e2357fa6eea7ef81271b21117b1756db11` e autorizzato pubblicazione e chiusura. La milestone include la patch provata su `d4f8aef`, con il grafico Punteggio complessivo e la riapertura di sessione o resoconto. / Completed. The owner tested and approved `e815b5e2357fa6eea7ef81271b21117b1756db11` and authorized publication and closeout. The milestone includes the patch tested at `d4f8aef`, with the Overall score chart and reopening of a session or report.
 - **Branch e versione / Branch and version** — `milestone/22-dashboard-storico`, `+0.1.0` → `0.21.0`, checkpoint `milestone/C22`, release sorgente / source release `v0.21.0`.
 - **Obiettivo** — Aprire l’ultima sessione o i risultati locali di più giornate. Mostrare insieme i provider di una fase compatibile in Classifica, Confronto dei fattori, Mappe di efficienza e Preliminary. Evidenziare la frontiera di Pareto e la provenienza delle misure.
 - **Accettazione** — Verificare che lo storico confini gli input alla directory configurata e conservi date, sessioni e run distinti. Ricalcolare i fattori con la formula ufficiale e un riferimento comune solo per provider della stessa fase verificata. Distinguere gli esiti positivi, le task fallite e i controlli d’integrità. Verificare ordinamento, simboli modello, Pareto, assenza di richieste remote e uso da tastiera.
