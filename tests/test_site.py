@@ -107,7 +107,7 @@ class LandingPageTests(unittest.TestCase):
         index, _ = self.parse("index.html")
         news = index.split('id="news"', 1)[1].split('</section>', 1)[0]
         self.assertNotRegex(index, r'class="section-index"[^>]*>\d{2}\s*[—–-]')
-        titles = ["news_history_title", "news_overall_title", "news_providers_title"]
+        titles = ["news_history_title", "news_overall_title", "news_providers_title", "news_exports_title"]
         positions = [news.index(f'data-i18n="{title}"') for title in titles]
         self.assertEqual(positions, sorted(positions))
         for filename in ("assets/guided-dashboard-controls.png", "assets/dashboard-overall.png"):
@@ -116,6 +116,7 @@ class LandingPageTests(unittest.TestCase):
         self.assertNotIn('data-i18n="questionnaire_title"', news)
         self.assertNotIn('data-i18n="preliminary_title"', news)
         self.assertNotIn("provider_update_title", news)
+        self.assertIn("QUICK-START_Dashboard.md#esportazione--exports", news)
 
         quick = index.split('id="quick"', 1)[1].split('</section>', 1)[0]
         self.assertIn('data-i18n="quick_selection_title"', quick)

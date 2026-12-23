@@ -1,6 +1,6 @@
 # Mappa repository / Repository Map
 
-Versione / Version **0.21.0**. `src/localagent_bench/questionnaire.py` valida, congela e valuta i questionari. `questionnaire_report.py` produce il riepilogo. `questions/` contiene file locali ignorati da Git. `benchmark-context/questionnaire/` e `questionnaire-private/` sotto i risultati contengono rispettivamente fonte congelata e risposte con rubrica. La dashboard schema 6 espone solo misure e conteggi.
+Versione / Version **0.22.0**. `src/localagent_bench/questionnaire.py` valida, congela e valuta i questionari. `questionnaire_report.py` produce il riepilogo. `questions/` contiene file locali ignorati da Git. `benchmark-context/questionnaire/` e `questionnaire-private/` sotto i risultati contengono rispettivamente fonte congelata e risposte con rubrica. La dashboard schema 6 espone solo misure e conteggi.
 
 `src/localagent_bench/questionnaire.py` validates, freezes, and grades questionnaires. `questionnaire_report.py` builds the summary. Git ignores the local files under `questions/`. Within results, `benchmark-context/questionnaire/` stores the frozen source and `questionnaire-private/` stores answers and the rubric. Dashboard schema 6 exposes only measurements and counts.
 
@@ -20,6 +20,7 @@ Versione / Version **0.21.0**. `src/localagent_bench/questionnaire.py` valida, c
 │   ├── favicon.svg                 # icona funzionale locale
 │   ├── data/snapshot.js            # output locale opzionale generato e ignorato da Git
 │   ├── js/                         # core dati, i18n, rendering e stato UI modulari
+│   │   ├── csv.js                 # download CSV delle task filtrate
 │   │   └── preliminary.js         # tabelle titolate, valori mancanti e grafici descrittivi accessibili
 │   └── tests/dashboard.test.js     # trasformazioni, fixture, i18n e vincoli statici
 ├── site/                           # landing page pubblica statica per GitHub Pages
@@ -78,7 +79,7 @@ Versione / Version **0.21.0**. `src/localagent_bench/questionnaire.py` valida, c
 │   ├── dashboard_data.py           # whitelist, esclusioni sintetiche, coorti e funnel smoke/standard/full
 │   ├── dashboard_history.py        # risultati diretti e sessioni archiviate confinate
 │   ├── dashboard_cohorts.py        # compatibilità e riferimento comune per fase multiprovider
-│   ├── dashboard_app.py            # discovery run, snapshot e server statico loopback in memoria
+│   ├── dashboard_app.py            # discovery run, snapshot, server loopback e ZIP statico
 │   └── report.py                   # aggregazione, metriche, disqualifiche e Markdown
 ├── cases/
 │   ├── targeted_patch/             # manifesto, bugfix, regressioni, scope e README

@@ -12,12 +12,14 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from unittest import mock
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from localagent_bench.dashboard_app import (
     DashboardAppError,
+    STATIC_ASSETS,
     create_dashboard_server,
     discover_run_directories,
     load_dashboard_dataset,
@@ -219,7 +221,20 @@ class DashboardAppTests(unittest.TestCase):
                 payload = response.read()
                 self.assertIn(b'"source":"snapshot"', payload)
                 self.assertNotIn(b"final_response", payload)
-            for path in ("/../benchmark.json", "/benchmark.json", "/data/snapshot.json"):
+            with urllib.request.urlopen(base + "/exports/localagent-dashboard.zip", timeout=5) as response:
+                self.assertEqual("application/zip", response.headers["Content-Type"])
+                self.assertEqual('attachment; filename="localagent-dashboard.zip"',
+                                 response.headers["Content-Disposition"])
+                self.assertEqual("no-store", response.headers["Cache-Control"])
+                with ZipFile(io.BytesIO(response.read())) as archive:
+                    self.assertIsNone(archive.testzip())
+                    self.assertEqual(set(archive.namelist()),
+                                     {*STATIC_ASSETS, ".nojekyll", "data/snapshot.js", "LICENSE"})
+                    self.assertEqual(archive.read("data/snapshot.js"),
+                                     render_dataset_script(self.dataset, source="snapshot"))
+                    self.assertNotIn(b"site_export", archive.read("data/snapshot.js"))
+            for path in ("/../benchmark.json", "/benchmark.json", "/data/snapshot.json",
+                         "/exports/other.zip", "/results/run.json"):
                 with self.assertRaises(urllib.error.HTTPError) as error:
                     urllib.request.urlopen(base + path, timeout=5)
                 self.assertEqual(404, error.exception.code)

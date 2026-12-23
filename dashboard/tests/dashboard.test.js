@@ -444,3 +444,69 @@ test("session outcomes and task order preserve explicit failures", () => {
     }
   }
 });
+
+test("history groups repeated cases and averages every eligible result across profiles", () => {
+  const base = Core.mergeDashboardData([fixture]).runs[0];
+  const model = base.tasks[0].model;
+  const sessionId = "guided-multi-20261222-123000-123abc";
+  function run(id, profile, provider, mode, session, attempts, disqualified = false) {
+    return {
+      ...base, id, profile, provider, session_id: session, load_seconds: null,
+      participants: [model], leaderboard: [], exclusions: [],
+      integrity: {status: base.integrity.status, disqualified_models: disqualified ? [model] : []},
+      thinking_control: {...base.thinking_control, requested: mode},
+      tasks: attempts.map(([caseId, score, max, state], index) => ({
+        ...base.tasks[0], case_id: caseId, case_title: caseId, case_title_en: caseId,
+        score, max_score: max, repetition: index + 1,
+        state, status: state === "timeout" ? "timeout" : "ok", integrity_valid: true,
+      })),
+    };
+  }
+  const input = {
+    schema_version: 5, profile_order: ["smoke", "full", "custom"], funnel: [],
+    runs: [
+      run("smoke-a", "smoke", "ollama", "off", sessionId, [["patch", 100, 100, "passed"]]),
+      run("full-a", "full", "ollama", "off", sessionId, [
+        ["patch", 10, 50, "below_threshold"], ["sort", 0, 100, "below_threshold"],
+      ]),
+      run("single-a", "custom", "ollama", "off", null, [
+        ["patch", 80, 100, "passed"], ["patch", null, 100, "missing_score"],
+      ]),
+      run("thinking-a", "custom", "ollama", "medium", null, [["patch", 60, 100, "passed"]]),
+      run("excluded-b", "smoke", "lmstudio", "off", sessionId, [["patch", 100, 100, "passed"]], true),
+      run("single-b", "custom", "lmstudio", "off", null, [["patch", 55, 100, "below_threshold"]]),
+    ],
+  };
+  const dataset = Core.mergeDashboardData([input]);
+  const original = JSON.stringify(dataset);
+  const history = Core.createDashboardView(dataset, {}, [], true);
+  const patchA = history.taskResults.find((row) => row.provider === "ollama" &&
+    row.case_id === "patch" && row.thinking_mode === "off");
+  assert.equal(patchA.run_id, "smoke-a");
+  assert.equal(patchA.attempt_count, 4);
+  assert.deepEqual(patchA.history_scores, {best: 100, worst: 20, average: 200 / 3, count: 3});
+  assert.equal(history.taskResults.length, 4);
+  assert.equal(history.tasks.length, 8);
+  assert.deepEqual(history.summary.historyLeader, {model: `LM Studio · ${model}`, average: 55, count: 1});
+
+  const filtered = Core.createDashboardView(dataset, {model: `Ollama · ${model}`, query: "patch"}, [], true);
+  assert.equal(filtered.taskResults.length, 2);
+  assert.deepEqual(filtered.summary.historyLeader, {model: `Ollama · ${model}`, average: 52, count: 5});
+  const normal = Core.createDashboardView(dataset, {});
+  assert.equal(normal.taskResults.length, 8);
+  assert.equal(normal.summary.historyLeader, null);
+  assert.equal(JSON.stringify(dataset), original);
+});
+
+test("CSV exports filtered task summaries and quotes spreadsheet formula prefixes", () => {
+  const Csv = require(path.join(ROOT, "dashboard/js/csv.js"));
+  const view = Core.createDashboardView(fixture, {query: "targeted"}, [], true);
+  assert.ok(view.taskResults.length < Core.createDashboardView(fixture, {}, [], true).taskResults.length);
+  const task = {...view.taskResults[0], model_id: "  =1+1", case_title_en: 'Title "with", punctuation'};
+  const csv = Csv.buildCsv({...view, taskResults: [task]});
+  assert.match(csv, /^\uFEFF"provider","model"/);
+  assert.match(csv, /"  '=1\+1"|"'  =1\+1"/);
+  assert.match(csv, /"Title ""with"", punctuation"/);
+  assert.match(csv, /"best_percent","worst_percent","average_percent"\r\n/);
+  assert.equal(csv.trimEnd().split("\r\n").length, 2);
+});

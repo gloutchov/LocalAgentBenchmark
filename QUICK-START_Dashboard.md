@@ -110,14 +110,14 @@ Il filtro profilo include `thinking` e `showcase`. Per una panoramica delle gior
 
 The profile filter includes `thinking` and `showcase`. To review previous days, choose **Benchmark history** in the launcher or run `python3 dashboard.py --history`. History shows the date range, includes direct runs and valid guided sessions in the results directory, and preserves each result’s session, provider and profile.
 
-Classifica e Confronto dei fattori usano un riferimento comune per i provider della stessa fase con input, seed e controlli compatibili. Il riferimento usa i minimi di tempo e token delle task idonee per caso e ripetizione. Gli altri run restano visibili nel proprio gruppo. **Dettaglio task** applica l’ordine dei profili e, all’interno, esito e punteggio dal migliore al peggiore.
+Classifica e Confronto dei fattori usano un riferimento comune per i provider della stessa fase con input, seed e controlli compatibili. Il riferimento usa i minimi di tempo e token delle task idonee per caso e ripetizione. Gli altri run restano visibili nel proprio gruppo. In una vista singola **Dettaglio task** ordina i tentativi per profilo, esito e punteggio.
 
-The leaderboard and factor comparisons use a shared reference for providers in the same phase with compatible inputs, seed and controls. The reference uses the minimum duration and output tokens of eligible tasks per case and repetition. Other runs remain visible in their own groups. **Task details** follows profile order, then outcome and score from best to worst.
+The leaderboard and factor comparisons use a shared reference for providers in the same phase with compatible inputs, seed and controls. The reference uses the minimum duration and output tokens of eligible tasks per case and repetition. Other runs remain visible in their own groups. In an individual view, **Task details** sorts attempts by profile, outcome, and score.
 
 
-In alto, **Punteggio complessivo** mostra `overall_score` per modello su un asse fisso da 0 a 100%. Dentro ciascun profilo, le barre Instant (`off`) e Thinking sono affiancate sotto lo stesso modello. Ogni barra conserva il risultato del proprio run. Il puntatore apre il riepilogo, disponibile anche raggiungendo la barra con `Tab`.
+In alto, **Punteggio complessivo** mostra `overall_score` per modello su un asse fisso da 0 a 100%. Dentro ciascun profilo, le barre Instant (`off`) e Thinking sono affiancate sotto lo stesso modello. Nello Storico ogni barra mostra il massimo osservato, con minimo e media nel dettaglio. Aprendo un singolo run si vede il suo punteggio originale. Il puntatore apre il riepilogo, disponibile anche raggiungendo la barra con `Tab`.
 
-At the top, **Overall score** shows each model’s `overall_score` on a fixed 0–100% scale. Within each profile, Instant (`off`) and Thinking bars sit side by side under the same model. Each bar retains its own run’s result. Hover over a bar or focus it with `Tab` to read its summary.
+At the top, **Overall score** shows each model’s `overall_score` on a fixed 0–100% scale. Within each profile, Instant (`off`) and Thinking bars sit side by side under the same model. In History each bar shows the highest observed score, with the minimum and mean in its details. Opening a single run shows its original score. Hover over a bar or focus it with `Tab` to read its summary.
 
 In **Dettaglio task / Task details**, l'export schema 3 mostra i modelli esclusi in schede separate dalle task svolte: il motivo è un codice sintetico derivato dal controllo thinking o dall'audit d'integrità, con backend sandbox effettivo. Filtrando un modello escluso prima delle task, il conteggio task resta zero. L'esclusione non dimostra da sola che la sandbox OS abbia bloccato l'azione. Gli export schema 1/2 restano importabili ma non contengono questi motivi. / Schema-3 exports show excluded models in separate cards with a sanitized thinking or integrity reason and the effective sandbox backend. A model excluded before tasks still has zero executed tasks. Exclusion alone does not prove an OS-level block. Schema-1/2 exports remain importable but have no exclusion reasons.
 
@@ -128,6 +128,30 @@ The **Efficiency maps** use `quality_score` on the vertical axis and median dura
 L'importazione resta nella memoria della scheda del browser. Non invia dati, non scrive file e si annulla ricaricando la pagina. Solo lingua e tema vengono memorizzati come preferenze locali.
 
 Imports remain in the browser tab's memory. No data is uploaded and no file is written; reload the page to discard imported data. Only language and theme are retained as local preferences.
+
+## Sintesi dello storico / History summaries
+
+**Dettaglio task** raggruppa le ripetizioni dello stesso caso per provider, modello e modalità thinking, anche fra profili diversi. Ogni riga conserva le misure e la provenienza del tentativo con il punteggio migliore. Passa sul punteggio o apri **Dettagli** da tastiera per leggere minimo, media aritmetica e numero di tentativi con punteggio. Il conteggio totale include anche i tentativi privi di punteggio.
+
+**Task details** groups repetitions of the same case by provider, model, and thinking mode, including across profiles. Each row keeps the metrics and source of the highest scoring attempt. Hover over the score or open **Details** using the keyboard to read the minimum, arithmetic mean, and number of scored attempts. The total count also includes unscored attempts.
+
+**Media migliore nei test** calcola la media dei punteggi individuali riportati su 100 per ciascuna coppia modello/provider. Ogni tentativo con punteggio valido pesa allo stesso modo, compresi quelli sotto soglia e i punteggi zero. Sono esclusi i tentativi senza punteggio e quelli esclusi per integrità. Il riquadro segue i filtri profilo e modello. Le prove Preliminary restano descrittive. Il numero di tentativi aiuta a leggere medie basate su gruppi di casi o condizioni differenti.
+
+**Highest average test score** averages the individual scores on a 100-point scale for each model and provider. Every valid scored attempt has equal weight, including below-threshold scores and zeros. Unscored attempts and integrity exclusions are omitted. The card follows the profile and model filters. Preliminary remains descriptive. The attempt count helps interpret averages drawn from different sets of cases or conditions.
+
+## Esportazione / Exports
+
+1. **Esporta in CSV** scarica le righe visibili in **Dettaglio task** con i filtri correnti. Nello Storico aggiunge massimo, minimo, media e conteggi. Il file usa UTF-8, virgole e intestazioni stabili.
+2. **Esporta come sito** nel launcher locale scarica `localagent-dashboard.zip`. Lo ZIP comprende tutti i risultati ridotti caricati all’apertura. Per esportare una selezione più piccola, avvia il launcher con i run desiderati o con `--dataset` prima di scaricarlo.
+3. Estrai lo ZIP e apri `index.html` per controllare i contenuti. Per pubblicarlo, copia tutti i file estratti, incluso `.nojekyll`, nella root o nella cartella `docs` del branch scelto. Nelle impostazioni **Pages** del repository seleziona **Deploy from a branch** e indica quel branch e quella cartella. Consulta la [guida GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+
+1. **Export to CSV** downloads the filtered rows visible in **Task details**. History adds maximum, minimum, mean, and attempt counts. The file uses UTF-8, commas, and stable column names.
+2. **Export as site** in the local launcher downloads `localagent-dashboard.zip`. The ZIP includes all reduced results loaded when the launcher started. To publish a smaller selection, start the launcher with specific runs or `--dataset` before downloading.
+3. Unpack the ZIP and open `index.html` to review the contents. To publish, copy all unpacked files, including `.nojekyll`, to the root or `docs` directory of the chosen branch. In the repository’s **Pages** settings, select **Deploy from a branch** and select that branch and directory. See the [GitHub Pages guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+
+Il sito esportato si apre anche offline da `file://`. File importati in seguito nella scheda rimangono disponibili per il CSV. Per includerli nello ZIP, apri il dataset desiderato tramite il launcher. Il sito rende visibili ID di modelli e casi, date e metriche. La pubblicazione è manuale.
+
+The exported site also opens offline from `file://`. Files imported later into the tab remain available for CSV export. To include a dataset in the ZIP, open it through the launcher. The site exposes model and case IDs, dates, and metrics. Publication is manual.
 
 ## Generare uno snapshot locale opzionale / Generate an optional local snapshot
 

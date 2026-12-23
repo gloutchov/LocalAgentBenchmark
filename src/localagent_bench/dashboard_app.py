@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import sys
@@ -14,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Iterable
 from urllib.parse import unquote, urlsplit
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from .config import BenchmarkConfig, ConfigError, load_config
 from .dashboard_data import (
@@ -26,6 +28,7 @@ from .dashboard_data import (
 
 ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOT_SCRIPT = Path("data/snapshot.js")
+SITE_EXPORT = "exports/localagent-dashboard.zip"
 STATIC_ASSETS = {
     "index.html": "text/html; charset=utf-8",
     "styles.css": "text/css; charset=utf-8",
@@ -34,6 +37,7 @@ STATIC_ASSETS = {
     "js/i18n.js": "text/javascript; charset=utf-8",
     "js/preliminary.js": "text/javascript; charset=utf-8",
     "js/ui.js": "text/javascript; charset=utf-8",
+    "js/csv.js": "text/javascript; charset=utf-8",
     "js/app.js": "text/javascript; charset=utf-8",
 }
 SECURITY_HEADERS = {
@@ -178,6 +182,26 @@ def write_snapshot_script(
             Path(temporary_name).unlink(missing_ok=True)
 
 
+def _read_static_asset(assets_directory: Path, relative: str) -> bytes:
+    candidate = assets_directory / relative
+    target = candidate.resolve()
+    if candidate.is_symlink() or not _inside(target, assets_directory) or not target.is_file():
+        raise FileNotFoundError(relative)
+    return target.read_bytes()
+
+
+def _site_archive(assets_directory: Path, dataset_script: bytes) -> bytes:
+    """Package the fixed asset list and the already-reduced data without reading source runs."""
+    output = io.BytesIO()
+    with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
+        for relative in STATIC_ASSETS:
+            archive.writestr(relative, _read_static_asset(assets_directory, relative))
+        archive.writestr(SNAPSHOT_SCRIPT.as_posix(), dataset_script)
+        archive.writestr(".nojekyll", "")
+        archive.writestr("LICENSE", (ROOT / "LICENSE").read_bytes())
+    return output.getvalue()
+
+
 class DashboardRequestHandler(BaseHTTPRequestHandler):
     """Serve only known dashboard assets and an in-memory sanitized dataset."""
 
@@ -194,26 +218,24 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         self.dataset_script = dataset_script
         super().__init__(*args, **kwargs)
 
-    def _asset(self) -> tuple[bytes, str] | None:
-        path = unquote(urlsplit(self.path).path)
-        if path in {"", "/"}:
-            path = "/index.html"
-        relative = path.removeprefix("/")
+    def _asset(self, relative: str) -> tuple[bytes, str] | None:
         if relative == SNAPSHOT_SCRIPT.as_posix():
-            return self.dataset_script, "text/javascript; charset=utf-8"
+            local_script = self.dataset_script + b"window.LOCALAGENT_DASHBOARD_META.site_export=true;\n"
+            return local_script, "text/javascript; charset=utf-8"
         content_type = STATIC_ASSETS.get(relative)
-        if content_type is None:
-            return None
-        target = (self.assets_directory / relative).resolve()
-        if not _inside(target, self.assets_directory) or not target.is_file() or target.is_symlink():
-            return None
         try:
-            return target.read_bytes(), content_type
+            if relative == SITE_EXPORT:
+                return _site_archive(self.assets_directory, self.dataset_script), "application/zip"
+            if content_type is not None:
+                return _read_static_asset(self.assets_directory, relative), content_type
         except OSError:
-            return None
+            pass
+        return None
 
     def _send(self, include_body: bool) -> None:
-        asset = self._asset()
+        path = unquote(urlsplit(self.path).path)
+        relative = path.removeprefix("/") or "index.html"
+        asset = self._asset(relative)
         if asset is None:
             self._send_error(HTTPStatus.NOT_FOUND, include_body=include_body)
             return
@@ -221,6 +243,8 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
+        if relative == SITE_EXPORT:
+            self.send_header("Content-Disposition", 'attachment; filename="localagent-dashboard.zip"')
         for name, value in SECURITY_HEADERS.items():
             self.send_header(name, value)
         self.end_headers()

@@ -10,7 +10,7 @@ In **Custom selection**, click **Questionnaire…** to run the Questionnaire. Fo
 
 ## Requisiti / Requirements
 
-- checkout sorgente completo di LocalAgent Benchmark 0.21.0;
+- checkout sorgente completo di LocalAgent Benchmark 0.22.0;
 - Python 3.10 o successivo con Tkinter;
 - Git;
 - provider locale configurato su loopback con almeno un modello tool-capable;
