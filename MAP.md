@@ -23,11 +23,11 @@ Versione / Version **0.21.0**. `src/localagent_bench/questionnaire.py` valida, c
 │   │   └── preliminary.js         # tabelle titolate, valori mancanti e grafici descrittivi accessibili
 │   └── tests/dashboard.test.js     # trasformazioni, fixture, i18n e vincoli statici
 ├── site/                           # landing page pubblica statica per GitHub Pages
-│   ├── index.html                  # CTA, Novità Selezione libera e questionario, Preliminary in Metodo, provider e guide
+│   ├── index.html                  # CTA, novità dashboard, Selezione libera nel Percorso rapido e Questionario
 │   ├── 404.html                    # fallback bilingue compatibile con /LocalAgentBenchmark/
 │   ├── css/styles.css              # griglia, temi, responsive, focus e reduced motion
 │   ├── js/                         # bootstrap tema, dizionari, preferenze e interazioni
-│   ├── assets/                     # favicon e fotogrammi dashboard/guided revisionati e ottimizzati
+│   ├── assets/                     # favicon, fotogrammi e dettagli dei controlli e del grafico Overall
 │   └── tests/site.test.js          # i18n, preferenze e vincoli statici senza dipendenze
 ├── preliminary/suite.json           # suite sintetica versionata e congelata per tutti i modelli
 ├── QUICK-START_Preliminary.md       # misure, protocollo, limiti e configurazione IT/EN
