@@ -4,7 +4,7 @@ Benchmark personale, ripetibile e offline per confrontare modelli locali usati c
 
 Personal, repeatable, offline benchmark for comparing local models used as coding agents through [Pi](https://pi.dev). It supports Ollama, LM Studio, the llama.cpp `llama-server` router, Unsloth with an inference-only key, Colibrì, and Strata. Its scenarios derive from this repository's operating rules: small patches, modular architecture, tests, security, configuration, i18n, documentation, and Git discipline.
 
-Versione / Version: **0.20.1**
+Versione / Version: **0.21.0**
 Piattaforme / Platforms: macOS, Windows, Linux
 Verifica reale / Real-world validation: **0.13.3: smoke reali Pi con Ollama, LM Studio e llama.cpp su macOS, con Seatbelt `required`, controllo thinking e integrità verificati. I percorsi guidati completi dei tre provider e lo smoke Pi/Ollama su Windows appartengono a versioni precedenti; non sono stati eseguiti smoke reali 0.13.3 su Windows o Linux. / 0.13.3: real Pi smoke runs with Ollama, LM Studio, and llama.cpp on macOS, with Seatbelt `required`, thinking control, and integrity verified. Full guided runs for all three providers and the Pi/Ollama smoke on Windows belong to earlier versions; no real 0.13.3 smoke runs have been performed on Windows or Linux.**
 Licenza / License: Apache-2.0
@@ -113,9 +113,9 @@ Il timeout predefinito è **1.200 secondi per task**, non per l'intero percorso 
 
 The default timeout is **1,200 seconds per task**, not for the complete guided flow; preflight and warmup have separate limits. On Windows the runner also stops Pi/Node child processes at timeout and bounds final output collection. For a shorter first test, use one model with `--timeout 300` as shown in the [Windows quick start](QUICK-START_Windows.md), or set `defaults.timeout_seconds` in `benchmark.json` before starting the GUI.
 
-La durata dipende da hardware, modelli e casi e non è garantita. Annullamento ed errori preservano gli artefatti diagnosticabili senza promuovere dati parziali; **Riapri dashboard / Reopen dashboard** riutilizza i run verificati dell’ultima sessione senza rieseguire i modelli.
+La durata dipende da hardware, modelli e casi e non è garantita. Annullamento ed errori preservano gli artefatti diagnosticabili senza promuovere dati parziali; **Ultima sessione / Latest session** riutilizza i run verificati dell’ultima sessione senza rieseguire i modelli.
 
-Duration depends on hardware, models, and cases and is not guaranteed. Cancellation and failures preserve diagnostic artifacts without promoting partial data; **Reopen dashboard** reuses verified runs from the latest session without rerunning models.
+Duration depends on hardware, models, and cases and is not guaranteed. Cancellation and failures preserve diagnostic artifacts without promoting partial data; **Latest session** reuses verified runs from the latest session without rerunning models.
 
 Per il flusso da terminale / For the terminal workflow:
 
@@ -268,11 +268,14 @@ Il profilo `showcase` resta un test anche quando nessun candidato supera 60/100:
 
 ## Dashboard ufficiale / Official results dashboard
 
-La dashboard ufficiale è mantenuta dal progetto e non è il risultato della prova `showcase`. Può essere usata in tre modi:
+La dashboard ufficiale è mantenuta dal progetto e non è il risultato della prova `showcase`. Il launcher accetta diverse sorgenti:
 
 ```bash
 # risultati locali compatibili scoperti automaticamente in results/
 python3 dashboard.py
+
+# storico dei run locali e delle sessioni guidate
+python3 dashboard.py --history
 
 # una selezione esplicita di run
 python3 dashboard.py results/SMOKE-RUN results/STANDARD-RUN results/FULL-RUN
@@ -285,15 +288,15 @@ Il launcher usa soltanto la libreria standard, serve su `127.0.0.1`, sceglie una
 
 The official dashboard is maintained by the project and is not an output of the `showcase` test. Its standard-library launcher serves only allowlisted assets and an in-memory public dataset on `127.0.0.1`; it never exposes raw result files. Pass explicit run directories, `--dataset` for an existing sanitized export, `--no-open`, or `--port NUMBER` as needed. If no compatible run is found, the reviewed dashboard fixture is served in memory.
 
-Il percorso guidato le passa le directory `smoke`, `standard` e `full` della sessione completata; se il funnel si arresta, **Riapri dashboard** può leggere dal manifesto locale anche uno o due run già disponibili, senza crearne di nuovi. / The guided path passes the completed session's `smoke`, `standard`, and `full` directories; if the funnel stops, **Reopen dashboard** can also reuse one or two available runs from the local manifest without creating new runs.
+Il percorso guidato le passa le directory `smoke`, `standard` e `full` della sessione completata; se il funnel si arresta, **Ultima sessione** può leggere dal manifesto locale anche uno o due run già disponibili, senza crearne di nuovi. / The guided path passes the completed session's `smoke`, `standard`, and `full` directories; if the funnel stops, **Latest session** can also reuse one or two available runs from the local manifest without creating new runs.
 
-In alto, **Punteggio complessivo** mostra le percentuali assolute per modello e profilo, con barre affiancate Instant e Thinking quando entrambe sono disponibili. Nel percorso rapido, **Riapri dashboard** cerca l’ultima sessione anche dopo un riavvio. **Apri resoconto…** consente di scegliere una sessione o un run precedente.
+In alto, **Punteggio complessivo** mostra le percentuali assolute per modello e profilo, con barre affiancate Instant e Thinking quando entrambe sono disponibili. Nel percorso rapido, **Ultima sessione** cerca l’ultima sessione anche dopo un riavvio. **Storico benchmark** riunisce in una pagina i run locali e le sessioni guidate di più giornate. **Apri resoconto…** consente di scegliere una sessione o un run precedente.
 
-At the top, **Overall score** shows absolute percentages by model and profile, with side-by-side Instant and Thinking bars when both are available. In the quick path, **Reopen dashboard** looks for the latest session after a restart. **Open report…** lets you select an earlier session or run.
+At the top, **Overall score** shows absolute percentages by model and profile, with side-by-side Instant and Thinking bars when both are available. In the quick path, **Latest session** looks for the latest session after a restart. **Benchmark history** brings local runs and guided sessions from multiple days into one dashboard. **Open report…** lets you select an earlier session or run.
 
-La sezione **Mappa di efficienza / Efficiency map** visualizza per ogni run e modalità thinking due grafici distinti: qualità rispetto alla durata mediana e qualità rispetto ai token mediani di output. Gli assi orizzontali sono logaritmici e dichiarati; l’area desiderabile è in alto a sinistra. Il grafico usa `quality_score`, non il punteggio complessivo che incorpora già velocità ed efficienza, e non fonde mai coorti incompatibili. I punti e la legenda distinguono completamento pieno, parziale e assenza di task sopra soglia e sono consultabili anche da tastiera.
+Le **Mappe di efficienza** mostrano qualità rispetto a durata e token mediani su assi orizzontali logaritmici. Ogni modello mantiene il proprio simbolo quando compare su provider diversi. La linea tratteggiata collega i punti della frontiera di Pareto. Classifica, fattori e Preliminary affiancano i provider della stessa fase verificata, con provenienza visibile.
 
-The **Efficiency map** shows two separate plots for every run and thinking mode: quality against median duration and quality against median output tokens. Horizontal axes are explicitly logarithmic, and the desirable area is toward the upper left. The plot uses `quality_score`, not the overall score that already includes speed and token efficiency, and never merges incompatible cohorts. Points and legends distinguish full, partial, and zero completion and are keyboard-accessible.
+**Efficiency maps** plot quality against median duration and tokens on logarithmic horizontal axes. A model keeps its marker across providers. A dashed line connects the Pareto frontier. Rankings, factors and Preliminary show providers from the same verified phase together and identify each result’s source.
 
 Nel selettore **Scegli file / Choose files**, aprire esclusivamente uno o più file `dashboard-data.json` creati con `python3 benchmark.py dashboard-data ...`: non selezionare `run.json`, `report.json`, directory di run o artefatti raw. L'importazione avviene localmente nel browser, non carica file in rete e non li salva nel repository.
 

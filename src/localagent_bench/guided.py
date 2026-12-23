@@ -767,6 +767,19 @@ class GuidedOrchestrator:
             _write_manifest(self.manifest_path, manifest, root=self.config.root)
             raise wrapped from exc
 
+    def open_dashboard_history(self) -> None:
+        from .dashboard_app import DashboardAppError
+        from .dashboard_history import load_dashboard_history
+
+        try:
+            load_dashboard_history(self.config.dashboard.results_directory, root=self.config.root)
+            self.dashboard_starter([
+                python_executable(), str(self.config.root / "dashboard.py"), "--config",
+                str(self.config_path), "--history",
+            ], cwd=self.config.root)
+        except (DashboardAppError, DashboardDataError, GuidedProcessError, OSError) as exc:
+            raise GuidedError("dashboard_failed", str(exc)) from exc
+
     def open_dashboard_artifact(self, path: Path) -> None:
         if path.name == MANIFEST_NAME:
             self.reopen_dashboard(path)

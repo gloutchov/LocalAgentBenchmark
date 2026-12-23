@@ -10,7 +10,7 @@ In **Custom selection**, click **Questionnaire…** to run the Questionnaire. Fo
 
 ## Requisiti / Requirements
 
-- checkout sorgente completo di LocalAgent Benchmark 0.20.1;
+- checkout sorgente completo di LocalAgent Benchmark 0.21.0;
 - Python 3.10 o successivo con Tkinter;
 - Git;
 - provider locale configurato su loopback con almeno un modello tool-capable;
@@ -107,9 +107,9 @@ python3 benchmark.py session --model ollama=local-coder --cases targeted_patch t
 python3 benchmark.py session --model ollama=local-coder --model lmstudio=local/coder --cases thinking_challenge --seed 20
 ```
 
-Il manifesto `guided-run.json` registra la selezione e lo snapshot condiviso. Un modello temporaneamente indisponibile rimane visibile tra gli esiti. Se lo snapshot cambia, la sessione si interrompe. **Riapri dashboard** rilegge gli esiti disponibili.
+Il manifesto `guided-run.json` registra la selezione e lo snapshot condiviso. Un modello temporaneamente indisponibile rimane visibile tra gli esiti. Se lo snapshot cambia, la sessione si interrompe. **Ultima sessione** rilegge gli esiti disponibili.
 
-The `guided-run.json` manifest records the selection and shared snapshot. An unavailable model remains visible in the outcomes. A snapshot change aborts the session. **Reopen dashboard** reads the available outcomes.
+The `guided-run.json` manifest records the selection and shared snapshot. An unavailable model remains visible in the outcomes. A snapshot change aborts the session. **Latest session** reads the available outcomes.
 
 ## Selezione e risultati / Selection and results
 
@@ -137,13 +137,17 @@ Il pulsante **Annulla / Cancel** chiede conferma, termina il runner e i suoi pro
 
 **Cancel** asks for confirmation, stops the runner process tree, and preserves completed or diagnostic artifacts. Interrupted sessions are not resumed or partially promoted; fix the issue and start a new session.
 
-Al completamento viene validato in memoria il dataset ridotto dei tre run e viene avviata la dashboard ufficiale su `127.0.0.1`. Se il funnel si ferma, **Riapri dashboard / Reopen dashboard** può usare da uno a quattro run già disponibili e mostrare i risultati parziali senza reinterpretarli come completamento. Funziona anche dopo aver riaperto la GUI e non riesegue il benchmark. La dashboard non è la dashboard candidata del profilo `showcase`.
+Al completamento viene validato in memoria il dataset ridotto dei tre run e viene avviata la dashboard ufficiale su `127.0.0.1`. Se il funnel si ferma, **Ultima sessione / Latest session** può usare da uno a quattro run già disponibili e mostrare i risultati parziali senza reinterpretarli come completamento. Funziona anche dopo aver riaperto la GUI e non riesegue il benchmark. La dashboard non è la dashboard candidata del profilo `showcase`.
 
-After completion the reduced three-run dataset is validated in memory and the official loopback dashboard is launched. If the funnel stops, **Reopen dashboard** can reuse one to four available runs and show partial results without presenting them as a completed funnel. It also works after restarting the GUI and never reruns models.
+After completion the reduced three-run dataset is validated in memory and the official loopback dashboard is launched. If the funnel stops, **Latest session** can reuse one to four available runs and show partial results without presenting them as a completed funnel. It also works after restarting the GUI and never reruns models.
 
-Dopo un riavvio, **Riapri dashboard** cerca la sessione guidata più recente con risultati nella cartella configurata. Se la sessione manca o non è apribile, si apre la finestra di sistema. Usa **Apri resoconto…** per scegliere direttamente un `guided-run.json` precedente o il `report.json` di un singolo run. Seleziona un file nella cartella del progetto. Entrambi i pulsanti funzionano senza avviare un test.
+Dopo un riavvio, **Ultima sessione** cerca la sessione guidata più recente con risultati nella cartella configurata. Se la sessione manca o non è apribile, si apre la finestra di sistema. Usa **Apri resoconto…** per scegliere direttamente un `guided-run.json` precedente o il `report.json` di un singolo run. Seleziona un file nella cartella del progetto. Questi controlli funzionano senza avviare un test.
 
-After a restart, **Reopen dashboard** looks for the latest guided session with results in the configured directory. If the session is missing or cannot be opened, the system file picker opens. Use **Open report…** to select an earlier `guided-run.json` or a single run’s `report.json`. Select a file inside the project directory. Both buttons work without starting a benchmark.
+After a restart, **Latest session** looks for the latest guided session with results in the configured directory. If the session is missing or cannot be opened, the system file picker opens. Use **Open report…** to select an earlier `guided-run.json` or a single run’s `report.json`. Select a file inside the project directory. These controls work without starting a benchmark.
+
+**Storico benchmark** apre in una pagina i run locali e le sessioni precedenti con risultati utilizzabili, anche da giornate diverse. La dashboard indica il periodo e conserva l’origine dei risultati. Nella sezione multiprovider il lato sinistro mostra gli esiti positivi e il lato destro distingue task fallite, integrità non verificata e altre cause. Su finestre strette le due viste sono in colonna.
+
+**Benchmark history** opens usable local results and previous sessions from multiple days on one page. The dashboard shows the date range and retains each result’s source. In the multi-provider section, successful outcomes are on the left. The right distinguishes failed tasks, unverified integrity and other outcomes. Narrow windows stack the two views.
 
 ## Configurazione / Configuration
 
@@ -176,7 +180,7 @@ Tournament uses smoke, standard, full and optional Preliminary. Custom selection
 - **Input protetti sporchi / Dirty protected inputs:** revisionare e committare legittimamente le modifiche prima del benchmark; non aggirare il preflight.
 - **Sandbox required non disponibile / required sandbox unavailable:** installare/configurare il backend previsto oppure cambiare consapevolmente `benchmark.json`; non avviene alcun downgrade automatico.
 - **Task fallita o fase incompleta / Failed task or incomplete stage:** consultare la directory mostrata e i report; il funnel non prosegue.
-- **Dashboard non avviabile / Dashboard cannot start:** chiudere eventuali processi locali in conflitto e usare **Riapri dashboard**; i run non vengono ricreati.
+- **Dashboard non avviabile / Dashboard cannot start:** chiudere eventuali processi locali in conflitto e usare **Ultima sessione**; i run non vengono ricreati.
 - **Durata elevata / Long duration:** è normale con molti modelli. Il funnel limita le fasi più costose, ma non garantisce un tempo massimo complessivo.
 
 ## Privacy e distribuzione / Privacy and distribution
@@ -211,9 +215,9 @@ python3 benchmark.py session --model ollama=qwen3.5:9b --model lmstudio=local/co
 - La coda avanza in sequenza per provider. Per i provider che caricano modelli su richiesta, le promozioni riusano la classifica di ciascun run. Unsloth e Colibrì eseguono ciascun modello residente nel proprio percorso. Gli ID uguali di provider diversi restano distinti.
 - Per Unsloth e Colibrì, **Da caricare** identifica modelli aggiunti esplicitamente con `provider.model_files` o `provider.colibri.model_bundles`. Quando la coda lo richiede, carica il modello nella sua app o nel suo server, poi premi **Verifica e riprendi** o Invio nel terminale. `guided.model_wait_timeout_seconds` imposta l'attesa (300 secondi per default). In modalità non interattiva, i modelli che richiedono un intervento vengono esclusi.
 - `--profile smoke` esegue solo lo smoke. Per il funnel completo, `--preliminary` aggiunge le misure descrittive. `--no-open` conserva il manifesto per aprire la dashboard in seguito. Il codice CLI è 0 per una sessione completa, 1 con esclusioni, 2 per un errore di avvio o di sessione e 130 in caso di annullamento.
-- Il manifesto è `results/guided-multi-…/guided-run.json`. Nella GUI usa **Riapri dashboard** oppure esegui `python3 dashboard.py --session PERCORSO_MANIFESTO`.
+- Il manifesto è `results/guided-multi-…/guided-run.json`. Nella GUI usa **Ultima sessione** oppure esegui `python3 dashboard.py --session PERCORSO_MANIFESTO`.
 
 - The queue runs providers sequentially. For providers that load models on demand, promotion follows each run's official leaderboard. Unsloth and Colibrì run each resident model in its own funnel. Identical IDs from different providers stay distinct.
 - For Unsloth and Colibrì, **Needs loading** identifies models explicitly declared in `provider.model_files` or `provider.colibri.model_bundles`. When the queue pauses, load the model in its app or server, then select **Verify and resume** or press Enter in the terminal. `guided.model_wait_timeout_seconds` controls the wait (300 seconds by default). Non-interactive execution excludes models that need manual action.
 - `--profile smoke` runs smoke only. Use `--preliminary` to include descriptive measurements in the full funnel. `--no-open` keeps the manifest for later viewing. CLI exit codes are 0 for completion, 1 with exclusions, 2 for startup or session failure, and 130 for cancellation.
-- Find the manifest at `results/guided-multi-…/guided-run.json`. Use **Reopen dashboard** in the GUI or run `python3 dashboard.py --session MANIFEST_PATH`.
+- Find the manifest at `results/guided-multi-…/guided-run.json`. Use **Latest session** in the GUI or run `python3 dashboard.py --session MANIFEST_PATH`.

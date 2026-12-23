@@ -371,3 +371,76 @@ test("session runs distinguish shared model IDs across providers without a merge
     ...dataset, runs: [{ ...dataset.runs[0], provider: "http://private.invalid" }, ...dataset.runs.slice(1)],
   }), /provider metadata/);
 });
+
+test("uses a shared scoreboard and model symbol in one verified cohort", () => {
+  const dataset = structuredClone(fixture);
+  const first = dataset.runs[0];
+  const model = first.leaderboard[0].model;
+  const sessionId = "guided-multi-20261222-123000-123abc";
+  dataset.schema_version = 5;
+  dataset.funnel = [];
+  dataset.profile_order = [first.profile];
+  dataset.runs = ["ollama", "lmstudio", "strata"].map((provider) => ({
+    ...structuredClone(first), id: provider, provider, session_id: sessionId, load_seconds: null,
+    exclusions: [], preliminary: [],
+  }));
+  const sessions = [{
+    id: sessionId,
+    cohorts: [{ run_ids: ["ollama", "lmstudio"], scores: [
+      { run_id: "lmstudio", model, rank: 1, overall_score: 92, speed_score: 97, token_efficiency_score: 80 },
+      { run_id: "ollama", model, rank: 2, overall_score: 81, speed_score: 60, token_efficiency_score: 100 },
+    ] }],
+  }];
+  const view = Core.createDashboardView(dataset, {}, sessions);
+  const mixed = Core.groupRows(view.comparisonRows).get("ollama").filter((row) => row.cohort_id);
+  assert.deepEqual(mixed.map((row) => row.provider), ["lmstudio", "ollama"]);
+  assert.deepEqual(mixed.map((row) => row.rank), [1, 2]);
+  assert.equal(mixed[0].marker, mixed[1].marker);
+  assert.ok(Core.groupRows(view.comparisonRows).has("strata"));
+  assert.equal(view.leaderboard.find((row) => row.run_id === "ollama").cohort_id, undefined);
+});
+
+test("Pareto keeps only increasing quality at increasing cost", () => {
+  const points = [
+    ["best-cheap", 3, 70], ["worse-cheap", 3, 65], ["slower-tie", 6, 70], ["slower-better", 10, 90],
+    ["slower-worse", 11, 80], ["missing", null, 100],
+  ].map(([model, median_duration_seconds, quality_score], rank) => ({
+    model, rank, median_duration_seconds, quality_score, run_id: "test-run",
+  }));
+  const plot = Core.buildEfficiencyCohorts(points)[0].duration;
+  assert.deepEqual(plot.pareto.map((row) => row.model), ["best-cheap", "slower-better"]);
+  assert.equal(plot.omitted_count, 1);
+});
+
+test("preliminary prefers completion in tables and measured results in charts", () => {
+  const Preliminary = require(path.join(ROOT, "dashboard/js/preliminary.js"));
+  const rows = [
+    { model: "slow", context: "short", samples: 8, completed: 8, first_answer_seconds: 4 },
+    { model: "fast", context: "short", samples: 4, completed: 4, first_answer_seconds: 1 },
+    { model: "partial", context: "short", samples: 8, completed: 7, first_answer_seconds: 0.5 },
+  ];
+  assert.deepEqual(Preliminary.sortTable(rows).map((row) => row.model), ["fast", "slow", "partial"]);
+  const items = rows.map((row) => ({ model: row.model, value: row.first_answer_seconds }));
+  items.push({ model: "unknown", value: null });
+  assert.deepEqual(Preliminary.sortSeries(items, true).map((row) => row.model), ["partial", "fast", "slow", "unknown"]);
+});
+
+test("session outcomes and task order preserve explicit failures", () => {
+  const completed = { status: "completed", reason: null };
+  const failed = { status: "completed", reason: "task_failed" };
+  const integrity = { status: "excluded", reason: "integrity" };
+  assert.deepEqual(Core.sessionOutcomeGroups([completed, failed, integrity]), { completed: [completed], other: [failed, integrity] });
+
+  const dataset = structuredClone(fixture);
+  dataset.runs.forEach((run) => run.tasks.reverse());
+  const tasks = Core.createDashboardView(dataset).tasks;
+  const states = ["passed", "below_threshold", "timeout", "error", "missing_score", "integrity_excluded"];
+  for (let index = 1; index < tasks.length; index += 1) {
+    const current = tasks[index], previous = tasks[index - 1];
+    if (current.profile !== previous.profile) {
+      assert.ok(dataset.profile_order.indexOf(previous.profile) < dataset.profile_order.indexOf(current.profile));
+    } else {
+      assert.ok(states.indexOf(previous.state) <= states.indexOf(current.state));
+    }
+  }
+});

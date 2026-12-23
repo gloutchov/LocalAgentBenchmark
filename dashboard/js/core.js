@@ -16,7 +16,7 @@
   const SESSION_ID = /^guided-multi-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$/;
 
   function modelLabel(run, model) {
-    return run.session_id ? `${PROVIDER_LABELS[run.provider]} · ${model}` : model;
+    return run.provider ? `${PROVIDER_LABELS[run.provider]} · ${model}` : model;
   }
   const SUPPORTED_SCHEMA_VERSIONS = new Set([1, 2, 3, 4, 5, 6]);
   const EXCLUSION_REASONS = new Set([
@@ -535,6 +535,48 @@
     return row.completion_rate >= 100 ? "complete" : "partial";
   }
 
+  function paretoFront(points, field) {
+    const ordered = [...points].sort((a, b) => a[field] - b[field] || b.quality_score - a.quality_score);
+    let bestQuality = -Infinity;
+    return ordered.filter((point) => {
+      if (point.quality_score <= bestQuality) return false;
+      bestQuality = point.quality_score;
+      return true;
+    });
+  }
+
+  function groupRows(rows) {
+    const groups = new Map();
+    for (const row of rows) {
+      const id = row.cohort_id || row.run_id;
+      if (!groups.has(id)) groups.set(id, []);
+      groups.get(id).push(row);
+    }
+    return groups;
+  }
+
+  function sessionCohorts(sessions) {
+    const runs = new Map();
+    for (const session of sessions) {
+      for (const entry of session.cohorts || []) {
+        const scores = new Map(entry.scores.map((row) => [JSON.stringify([row.run_id, row.model]), row]));
+        for (const id of entry.run_ids) {
+          runs.set(id, { id: entry.run_ids[0], session: session.id, scores });
+        }
+      }
+    }
+    return runs;
+  }
+
+  function sessionOutcomeGroups(rows) {
+    const completed = [];
+    const other = [];
+    for (const row of rows) {
+      (row.status === "completed" && !row.reason ? completed : other).push(row);
+    }
+    return { completed, other };
+  }
+
   function buildEfficiencyPlot(points, field) {
     const plotted = points.filter((point) => typeof point[field] === "number" && point[field] > 0);
     const domain = buildLogDomain(plotted.map((point) => point[field]));
@@ -542,32 +584,22 @@
       field,
       domain,
       points: plotted,
+      pareto: paretoFront(plotted, field),
       omitted_count: points.length - plotted.length,
     };
   }
 
   function buildEfficiencyCohorts(leaderboard, runOrder) {
-    const groups = new Map();
-    leaderboard.forEach((row) => {
-      if (typeof row.quality_score !== "number") return;
-      if (!groups.has(row.run_id)) groups.set(row.run_id, []);
-      groups.get(row.run_id).push({
-        rank: row.rank,
-        model: row.model,
-        quality_score: row.quality_score,
-        completion_rate: row.completion_rate,
-        median_duration_seconds: row.median_duration_seconds,
-        median_output_tokens: row.median_output_tokens,
-        state: efficiencyState(row),
-        profile: row.profile,
-        thinking_mode: row.thinking_mode,
-      });
-    });
+    const groups = groupRows(leaderboard.filter((row) => typeof row.quality_score === "number").map((row) => ({
+      ...row,
+      state: efficiencyState(row),
+    })));
     const cohorts = [...groups.entries()].map(([runId, rawPoints]) => {
       const points = rawPoints.sort((left, right) => left.rank - right.rank || left.model.localeCompare(right.model));
       const qualityMaximum = Math.max(100, ...points.map((point) => point.quality_score));
       return {
         run_id: runId,
+        session_id: points[0].comparison_session,
         profile: points[0].profile,
         thinking_mode: points[0].thinking_mode,
         quality_maximum: Math.ceil(qualityMaximum / 25) * 25,
@@ -582,7 +614,7 @@
     return cohorts;
   }
 
-  function createDashboardView(dataset, filters) {
+  function createDashboardView(dataset, filters, sessions = []) {
     validateDashboardData(dataset);
     const options = filters && isObject(filters) ? filters : {};
     const selectedProfile = dataset.profile_order.includes(options.profile) ? options.profile : "all";
@@ -592,36 +624,51 @@
     const sortDirection = options.sortDirection === "asc" ? "asc" : "desc";
     const runs = dataset.runs.filter((run) => selectedProfile === "all" || run.profile === selectedProfile);
     const availableModels = collectModels(runs);
+    const cohorts = sessionCohorts(sessions);
+    const modelIds = [...new Set(dataset.runs.flatMap((run) => run.participants))].sort();
+    const markerByModel = new Map(modelIds.map((id, index) => [id, index]));
+    const tagged = (run, row) => ({
+      ...clone(row),
+      model: modelLabel(run, row.model),
+      model_id: row.model,
+      marker: markerByModel.get(row.model) ?? 0,
+      run_id: run.id,
+      run_date: run.finished_at,
+      provider: run.provider,
+      profile: run.profile,
+      thinking_mode: run.thinking_control ? run.thinking_control.requested : "unknown",
+    });
 
     const leaderboard = runs
-      .flatMap((run) =>
-        run.leaderboard.map((row) => ({
-          ...clone(row),
-          model: modelLabel(run, row.model),
-          run_id: run.id,
-          profile: run.profile,
-          thinking_mode: run.thinking_control ? run.thinking_control.requested : "unknown",
-        }))
-      )
+      .flatMap((run) => run.leaderboard.map((row) => tagged(run, row)))
       .filter((row) => selectedModel === "all" || row.model === selectedModel)
       .sort((left, right) => compareRows(left, right, sortBy, sortDirection) || left.model.localeCompare(right.model));
-    const efficiency = buildEfficiencyCohorts(leaderboard, runs.map((run) => run.id));
+    const comparisonRows = leaderboard.map((row) => {
+      const cohort = cohorts.get(row.run_id);
+      const scored = cohort?.scores.get(JSON.stringify([row.run_id, row.model_id]));
+      if (!scored) return row;
+      const { rank, overall_score, speed_score, token_efficiency_score } = scored;
+      return { ...row, rank, overall_score, speed_score, token_efficiency_score,
+        cohort_id: cohort.id, comparison_session: cohort.session };
+    }).sort((left, right) => compareRows(left, right, sortBy, sortDirection) || left.model.localeCompare(right.model));
+    const efficiency = buildEfficiencyCohorts(comparisonRows, runs.map((run) => run.id));
 
+    const profilePositions = new Map(dataset.profile_order.map((profile, index) => [profile, index]));
+    const outcomePositions = new Map(["passed", "below_threshold", "timeout", "error", "missing_score", "integrity_excluded"]
+      .map((outcome, index) => [outcome, index]));
     const tasks = runs
-      .flatMap((run) => run.tasks.map((task) => ({
-        ...clone(task),
-        model: modelLabel(run, task.model),
-        run_id: run.id,
-        profile: run.profile,
-        thinking_mode: run.thinking_control ? run.thinking_control.requested : "unknown",
-      })))
+      .flatMap((run) => run.tasks.map((task) => tagged(run, task)))
       .filter((task) => selectedModel === "all" || task.model === selectedModel)
       .filter((task) => {
         if (!query) return true;
         return [task.model, task.case_id, task.case_title, task.case_title_en, task.category]
           .filter((value) => typeof value === "string")
           .some((value) => value.toLocaleLowerCase().includes(query));
-      });
+      }).sort((left, right) =>
+        profilePositions.get(left.profile) - profilePositions.get(right.profile)
+        || outcomePositions.get(left.state) - outcomePositions.get(right.state)
+        || compareRows(left, right, "score", "desc")
+        || left.model.localeCompare(right.model));
 
     const exclusions = runs
       .flatMap((run) => (run.exclusions || []).map((exclusion) => ({
@@ -678,10 +725,14 @@
       questionnaire: runs.flatMap((run) => (run.questionnaire || [])
         .filter((row) => selectedModel === "all" || row.model === selectedModel || modelLabel(run, row.model) === selectedModel)
         .map((row) => ({...clone(row), model: modelLabel(run, row.model), run_id: run.id}))),
-      preliminary: runs.flatMap((run) => (run.preliminary || []).map((row) => ({...clone(row), model: modelLabel(run, row.model), run_id: run.id, thinking_mode: run.thinking_control ? run.thinking_control.requested : "unknown"}))).filter((row) => selectedModel === "all" || row.model === selectedModel),
+      preliminary: runs.flatMap((run) => (run.preliminary || []).map((row) => {
+        const cohort = cohorts.get(run.id);
+        return { ...tagged(run, row), cohort_id: cohort?.id, comparison_session: cohort?.session };
+      })).filter((row) => selectedModel === "all" || row.model === selectedModel),
       profiles: [...dataset.profile_order],
       runs: clone(runs),
       leaderboard,
+      comparisonRows,
       efficiency,
       funnel,
       tasks,
@@ -698,6 +749,8 @@
     buildEfficiencyCohorts,
     buildFunnel,
     buildLogDomain,
+    groupRows,
+    sessionOutcomeGroups,
     createDashboardView,
     mergeDashboardData,
     validateDashboardData,

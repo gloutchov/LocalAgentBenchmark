@@ -112,7 +112,8 @@
     directionButton.textContent = `${state.filters.sortDirection === "desc" ? "↓" : "↑"} ${I18n.translate(direction)}`;
     directionButton.setAttribute("aria-label", I18n.translate("sort_direction", { direction: I18n.translate(direction) }));
 
-    const view = Core.createDashboardView(state.dataset, state.filters);
+    const sessions = state.meta.sessions || (state.meta.session ? [state.meta.session] : []);
+    const view = Core.createDashboardView(state.dataset, state.filters, sessions);
     UI.renderSource(state.meta, view);
     UI.renderKpis(view);
     UI.renderIntegrity(view);
@@ -122,7 +123,7 @@
     UI.renderComparison(view);
     UI.renderEfficiency(view);
     UI.renderFunnel(view);
-    UI.renderSession(state.meta.session, view);
+    UI.renderSession(sessions, view, state.meta.source === "history");
     UI.renderTasks(view, UI.showTaskDialog);
     UI.renderRuns(view);
     renderStatus();
@@ -132,12 +133,12 @@
     const source = state.meta.source || "snapshot";
     const skipped = Number(state.meta.skipped_runs) || 0;
     const values = { runs: state.dataset.runs.length };
-    let key = source === "local" ? "loaded_local" : source === "import" ? "loaded_import" : "loaded_snapshot";
+    const key = ["local", "import", "history"].includes(source) ? `loaded_${source}` : "loaded_snapshot";
     if (skipped) {
       state.status = {
         key,
         values,
-        suffixKey: "skipped_runs",
+        suffixKey: source === "history" ? "skipped_sources" : "skipped_runs",
         suffixValues: { count: skipped },
       };
       return;

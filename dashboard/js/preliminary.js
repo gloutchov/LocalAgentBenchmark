@@ -1,9 +1,9 @@
 (function (root, factory) {
   "use strict";
-  const api = factory(root && root.LocalAgentDashboardI18n);
+  const api = factory(root.LocalAgentDashboardI18n, root.LocalAgentDashboardCore);
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root) root.LocalAgentDashboardPreliminary = api;
-})(typeof globalThis !== "undefined" ? globalThis : this, function (I18n) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (I18n, Core) {
   "use strict";
   const SVG_NS = "http:" + "//www.w3.org/2000/svg";
   const finite = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
@@ -37,6 +37,44 @@
         value:available ? row[key] / row.samples * 100 : null,
         count:available ? row[key] : null,total:available ? row.samples : null};
     }));
+  }
+
+  const LOWER_IS_BETTER = new Set(["first_answer_seconds", "duration_seconds", "max_chunk_gap_seconds"]);
+
+  function compareNumbers(left, right, ascending = false) {
+    if (!finite(left)) return finite(right) ? 1 : 0;
+    if (!finite(right)) return -1;
+    return ascending ? left - right : right - left;
+  }
+
+  function completion(row) {
+    return finite(row.completed) && row.samples > 0 ? row.completed / row.samples : null;
+  }
+
+  function groundingAccuracy(row) {
+    if (row.status !== "measured") return null;
+    const total = row.known_total + row.missing_total + row.premise_total;
+    return total > 0 ? (row.known_correct + row.missing_correct + row.premise_correct) / total : null;
+  }
+
+  function sortTable(rows, grounding = false) {
+    return [...rows].sort((a, b) => compareNumbers(completion(a), completion(b))
+      || (grounding ? compareNumbers(groundingAccuracy(a), groundingAccuracy(b))
+        : compareNumbers(a.first_answer_seconds, b.first_answer_seconds, true)
+          || compareNumbers(a.output_tokens_per_second, b.output_tokens_per_second))
+      || a.model.localeCompare(b.model) || a.context.localeCompare(b.context));
+  }
+
+  function sortSeries(series, ascending = false) {
+    return [...series].sort((a, b) => compareNumbers(a.value, b.value, ascending)
+      || a.model.localeCompare(b.model) || (a.context || "").localeCompare(b.context || ""));
+  }
+
+  function sortCategories(series, higherIsBetter) {
+    const categories = [...new Set(series.map((item) => item.category))];
+    return categories.flatMap((category) => sortSeries(
+      series.filter((item) => item.category === category), category !== higherIsBetter
+    ));
   }
 
   const t = (key) => I18n.translate(key);
@@ -127,19 +165,12 @@
     panel.querySelector("h2").textContent = t(rows.length ? "preliminary_title" : "questionnaire");
     panel.querySelector("p").textContent = t(rows.length ? "preliminary_note" : "questionnaire_note");
     container.replaceChildren();
-    for (const run of view.runs.filter((item) => item.profile === "preliminary")) {
-      const selected = rows.filter((row) => row.run_id === run.id);
-      const answers = questionnaire.filter((row) => row.run_id === run.id);
-      if (!selected.length && !answers.length) continue;
+    for (const [runId, selected] of Core.groupRows(rows)) {
+      const first = selected[0];
       const group = node("section", "preliminary-run");
-      group.append(node("h3", "", `${run.id} · ${t("thinking_control")}: ${run.thinking_control.requested}`));
-      if (answers.length) {
-        renderQuestionnaire(group, answers);
-        container.append(group);
-        continue;
-      }
-      const performance = selected.filter((item) => item.context !== "grounding");
-      const grounding = selected.filter((item) => item.context === "grounding");
+      group.append(node("h3", "", `${first.comparison_session || runId} · ${t("thinking_control")}: ${first.thinking_mode}`));
+      const performance = sortTable(selected.filter((item) => item.context !== "grounding"));
+      const grounding = sortTable(selected.filter((item) => item.context === "grounding"), true);
       const perfSection = node("section", "preliminary-section");
       perfSection.append(node("h4", "", t("preliminary_performance_title")));
       const perf = table(["model","preliminary_context","state","preliminary_samples","preliminary_first","duration","preliminary_tps","preliminary_decode","preliminary_gap","preliminary_truncated"], "preliminary_performance_title");
@@ -153,23 +184,31 @@
         ["first_answer_seconds","preliminary_first","s"],["duration_seconds","duration","s"],
         ["output_tokens_per_second","preliminary_tps","token/s"],["decode_tokens_per_second","preliminary_decode","token/s"],
         ["max_chunk_gap_seconds","preliminary_gap","s"],
-      ]) perfCharts.append(chart(title,metricSeries(performance,key),unit));
-      perfCharts.append(chart("preliminary_sample_counts",sampleSeries(performance),"",100));
+      ]) perfCharts.append(chart(title,sortSeries(metricSeries(performance,key), LOWER_IS_BETTER.has(key)),unit));
+      perfCharts.append(chart("preliminary_sample_counts",sortCategories(sampleSeries(performance), "preliminary_completed"),"",100));
       const perfChartSection = node("section", "preliminary-section");
       perfChartSection.append(node("h4", "", t("preliminary_performance_charts")),perfCharts);
       const groundingSection = node("section", "preliminary-section");
       groundingSection.append(node("h4","",t("preliminary_grounding_title")));
-      const truth = table(["model","state","preliminary_known","preliminary_missing","preliminary_premise","preliminary_unsupported","preliminary_abstain","preliminary_invalid","preliminary_failed"], "preliminary_grounding_title");
-      for (const r of grounding) appendRow(truth.body,[r.model,t(`preliminary_${r.status}`),`${r.known_correct}/${r.known_total}`,`${r.missing_correct}/${r.missing_total}`,`${r.premise_correct}/${r.premise_total}`,r.unsupported_answers,r.unnecessary_abstentions,r.invalid_answers,r.failed]);
+      const truth = table(["model","state","preliminary_samples","preliminary_known","preliminary_missing","preliminary_premise","preliminary_unsupported","preliminary_abstain","preliminary_invalid","preliminary_failed"], "preliminary_grounding_title");
+      for (const r of grounding) appendRow(truth.body,[r.model,t(`preliminary_${r.status}`),`${r.completed}/${r.samples}`,`${r.known_correct}/${r.known_total}`,`${r.missing_correct}/${r.missing_total}`,`${r.premise_correct}/${r.premise_total}`,r.unsupported_answers,r.unnecessary_abstentions,r.invalid_answers,r.failed]);
       groundingSection.append(truth.wrapper);
       const truthCharts = node("div", "preliminary-charts");
-      for (const [prefix,title] of [["known","preliminary_known"],["missing","preliminary_missing"],["premise","preliminary_premise"]]) truthCharts.append(chart(title,groundingSeries(grounding,prefix),"",100));
+      for (const [prefix,title] of [["known","preliminary_known"],["missing","preliminary_missing"],["premise","preliminary_premise"]]) truthCharts.append(chart(title,sortSeries(groundingSeries(grounding,prefix)),"",100));
       const errors = grounding.flatMap((r)=>[ ["unsupported_answers","preliminary_unsupported"],["unnecessary_abstentions","preliminary_abstain"],["invalid_answers","preliminary_invalid"],["failed","preliminary_failed"] ].map(([key,category])=>({model:r.model,status:r.status,value:r.status !== "excluded" && finite(r[key]) ? r[key] : null,context:null,category})));
-      truthCharts.append(chart("preliminary_error_counts",errors,""));
+      truthCharts.append(chart("preliminary_error_counts",sortCategories(errors),""));
       const truthChartSection = node("section", "preliminary-section");
       truthChartSection.append(node("h4", "", t("preliminary_grounding_charts")),truthCharts);
-      group.append(perfSection,groundingSection,perfChartSection,truthChartSection);container.append(group);
+      group.append(perfSection, groundingSection, perfChartSection, truthChartSection);
+      container.append(group);
+    }
+    for (const [runId, answers] of Core.groupRows(questionnaire)) {
+      const group = node("section", "preliminary-run");
+      const run = view.runs.find((item) => item.id === runId);
+      group.append(node("h3", "", `${runId} · ${t("thinking_control")}: ${run.thinking_control.requested}`));
+      renderQuestionnaire(group, answers);
+      container.append(group);
     }
   }
-  return {formatRange, metricSeries, groundingSeries, sampleSeries, render};
+  return {formatRange, metricSeries, groundingSeries, sampleSeries, sortTable, sortSeries, render};
 });

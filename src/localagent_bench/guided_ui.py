@@ -103,7 +103,8 @@ TEXT = {
         "refresh": "Rileva di nuovo",
         "start": "Avvia percorso",
         "cancel": "Annulla",
-        "reopen": "Riapri dashboard",
+        "reopen": "Ultima sessione",
+        "history": "Storico benchmark",
         "open_report": "Apri resoconto…",
         "choose_report": "Scegli guided-run.json o report.json",
         "status": "Stato e avanzamento",
@@ -197,7 +198,8 @@ TEXT = {
         "refresh": "Detect again",
         "start": "Start quick path",
         "cancel": "Cancel",
-        "reopen": "Reopen dashboard",
+        "reopen": "Latest session",
+        "history": "Benchmark history",
         "open_report": "Open report…",
         "choose_report": "Choose guided-run.json or report.json",
         "status": "Status and progress",
@@ -657,6 +659,8 @@ class GuidedWindow:
         self.cancel_button.pack(side="left", padx=8)
         self.reopen_button = ttk.Button(actions, command=self.reopen)
         self.reopen_button.pack(side="right")
+        self.history_button = ttk.Button(actions, command=lambda: self.reopen(history=True))
+        self.history_button.pack(side="right", padx=(0, 8))
         self.open_report_button = ttk.Button(actions, command=self.open_report)
         self.open_report_button.pack(side="right", padx=(0, 8))
 
@@ -798,6 +802,7 @@ class GuidedWindow:
         self.start_button.configure(text=self.text("resume_model" if self.waiting_for_model else "start"))
         self.cancel_button.configure(text=self.text("cancel"))
         self.reopen_button.configure(text=self.text("reopen"))
+        self.history_button.configure(text=self.text("history"))
         self.open_report_button.configure(text=self.text("open_report"))
         if not self.running and self.discoveries:
             self._render_ready_status()
@@ -1115,6 +1120,7 @@ class GuidedWindow:
     def _update_dashboard_buttons(self) -> None:
         state = "disabled" if self.running or self.opening_dashboard else "normal"
         self.reopen_button.configure(state=state)
+        self.history_button.configure(state=state)
         self.open_report_button.configure(state=state)
 
     def open_report(self) -> None:
@@ -1132,7 +1138,7 @@ class GuidedWindow:
         if selected:
             self.reopen(Path(selected))
 
-    def reopen(self, selected: Path | None = None) -> None:
+    def reopen(self, selected: Path | None = None, *, history: bool = False) -> None:
         if self.running or self.opening_dashboard:
             return
         self.opening_dashboard = True
@@ -1141,13 +1147,16 @@ class GuidedWindow:
 
         def work() -> None:
             try:
-                artifact = selected or latest or find_latest_manifest(self.config)
-                if artifact is None:
-                    self.events.put({"type": "choose_dashboard_artifact"})
-                    return
-                self.orchestrator.open_dashboard_artifact(artifact)
+                if history:
+                    self.orchestrator.open_dashboard_history()
+                else:
+                    artifact = selected or find_latest_manifest(self.config) or latest
+                    if artifact is None:
+                        self.events.put({"type": "choose_dashboard_artifact"})
+                        return
+                    self.orchestrator.open_dashboard_artifact(artifact)
             except Exception as exc:
-                if selected is None and isinstance(exc, GuidedError):
+                if not history and selected is None and isinstance(exc, GuidedError):
                     self.events.put({"type": "choose_dashboard_artifact"})
                     return
                 self.events.put({

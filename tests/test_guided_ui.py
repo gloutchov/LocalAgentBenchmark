@@ -53,6 +53,12 @@ class GuidedUiTests(unittest.TestCase):
             window.reopen()
             window.events.put.assert_called_once_with({"type": "choose_dashboard_artifact"})
 
+            window.opening_dashboard = False
+            window.events.reset_mock()
+            window.reopen(history=True)
+            window.orchestrator.open_dashboard_history.assert_called_once_with()
+            window.events.put.assert_called_once_with({"type": "dashboard_opened"})
+
     def test_guided_main_reports_missing_config_before_opening_tk(self):
         fake_tk = SimpleNamespace(Tk=Mock(), messagebox=Mock())
         stderr = StringIO()

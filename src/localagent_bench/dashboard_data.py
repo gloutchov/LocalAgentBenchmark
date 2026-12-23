@@ -7,6 +7,7 @@ import json
 import math
 import os
 import re
+import stat
 import tempfile
 from collections import defaultdict
 from pathlib import Path, PureWindowsPath
@@ -124,8 +125,10 @@ def _load_object(path: Path) -> tuple[dict[str, Any], str]:
     try:
         if path.is_symlink():
             raise DashboardDataError(f"La sorgente dashboard non può essere un symlink: {path}")
-        size = path.stat().st_size
-        if size > MAX_SOURCE_BYTES:
+        metadata = path.stat()
+        if not stat.S_ISREG(metadata.st_mode):
+            raise DashboardDataError(f"Sorgente dashboard non regolare: {path.name}")
+        if metadata.st_size > MAX_SOURCE_BYTES:
             raise DashboardDataError(
                 f"Sorgente dashboard troppo grande: {path.name} (massimo {MAX_SOURCE_BYTES} byte)"
             )
@@ -154,7 +157,10 @@ def _text(value: Any, *, default: str = "", maximum: int = 256) -> str:
 def _number(value: Any, *, minimum: float | None = None) -> float | int | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    numeric = float(value)
+    try:
+        numeric = float(value)
+    except OverflowError:
+        return None
     if not math.isfinite(numeric) or (minimum is not None and numeric < minimum):
         return None
     return int(value) if isinstance(value, int) else round(numeric, 6)
@@ -584,16 +590,22 @@ def build_dashboard_data(run_dirs: Iterable[Path]) -> dict[str, Any]:
             }
         )
 
+    return assemble_dashboard_data(runs)
+
+
+def assemble_dashboard_data(runs: list[dict[str, Any]]) -> dict[str, Any]:
+    """Assemble sanitized runs from the export builder or local archive."""
     order = _profile_order(run["profile"] for run in runs)
     profile_index = {profile: index for index, profile in enumerate(order)}
     runs.sort(key=lambda run: (profile_index[run["profile"]], run["id"]))
-    if any(run["questionnaire"] for run in runs):
+    if any(run.get("questionnaire") for run in runs):
         schema, fields = DASHBOARD_SCHEMA_VERSION, SCHEMA_6_RUN_FIELDS
-    elif any(run["provider"] is not None or run["session_id"] is not None for run in runs):
+    elif any(run.get("provider") is not None or run.get("session_id") is not None for run in runs):
         schema, fields = 5, SCHEMA_5_RUN_FIELDS
     else:
         schema, fields = 4, RUN_FIELDS
-    runs = [{key: value for key, value in run.items() if key in fields} for run in runs]
+    optional = {"provider": None, "session_id": None, "load_seconds": None, "questionnaire": []}
+    runs = [{key: value for key, value in {**optional, **run}.items() if key in fields} for run in runs]
     dataset = {
         "schema_version": schema,
         "profile_order": order,

@@ -4,15 +4,15 @@ Usa `python3 dashboard.py --session results/guided-multi-…/guided-run.json` pe
 
 Use `python3 dashboard.py --session results/guided-multi-…/guided-run.json` to reopen a session. Its summary shows each stage outcome, including providers that produced no run. The model filter distinguishes provider and model ID. Explicit loading time appears in run details, and manual waits appear in the session summary. Schema 5 exports include provider, session ID, and loading time, and older exports remain readable.
 
-Le sessioni in **Selezione libera** mostrano nel riepilogo gli ID dei casi confermati e Preliminary, se selezionato. Le misure Preliminary compaiono anche nella sezione dedicata. Le task e i punteggi usano il profilo `custom`, fuori dal funnel. Per rivedere la selezione completa usa **Riapri dashboard** o `--session` con il manifesto originale.
+Le sessioni in **Selezione libera** mostrano nel riepilogo gli ID dei casi confermati e Preliminary, se selezionato. Le misure Preliminary compaiono anche nella sezione dedicata. Le task e i punteggi usano il profilo `custom`, fuori dal funnel. Per rivedere la selezione completa usa **Ultima sessione** o `--session` con il manifesto originale.
 
-**Custom selection** sessions list the confirmed case IDs and optional Preliminary in the session summary. Preliminary measurements also appear in their own section. Tasks and scores use the `custom` profile, outside the funnel. To review the full selection, use **Reopen dashboard** or `--session` with the original manifest.
+**Custom selection** sessions list the confirmed case IDs and optional Preliminary in the session summary. Preliminary measurements also appear in their own section. Tasks and scores use the `custom` profile, outside the funnel. To review the full selection, use **Latest session** or `--session` with the original manifest.
 
 Questa guida riguarda la dashboard mantenuta dal progetto in `dashboard/`. La dashboard candidata costruita dai modelli nel profilo `showcase` è invece una prova separata: un risultato da valutare, non l'interfaccia ufficiale.
 
 This guide covers the project-maintained dashboard in `dashboard/`. The candidate dashboard built by models in the `showcase` profile is a separate test outcome, not the official interface.
 
-Il percorso guidato 0.11.0 apre automaticamente questa dashboard con i tre run `smoke`, `standard` e `full` appena completati. Se il funnel si arresta, il pulsante **Riapri dashboard / Reopen dashboard** può rileggere dal manifesto anche uno o due run già disponibili, ricostruire il dataset ridotto in memoria e mostrarli senza rieseguire i modelli. / The 0.11.0 guided path opens this dashboard with its completed `smoke`, `standard`, and `full` runs. If the funnel stops, **Reopen dashboard** can also reuse one or two available runs from the guided manifest and never reruns models.
+Il percorso guidato 0.11.0 apre automaticamente questa dashboard con i tre run `smoke`, `standard` e `full` appena completati. Se il funnel si arresta, il pulsante **Ultima sessione / Latest session** può rileggere dal manifesto anche uno o due run già disponibili, ricostruire il dataset ridotto in memoria e mostrarli senza rieseguire i modelli. / The 0.11.0 guided path opens this dashboard with its completed `smoke`, `standard`, and `full` runs. If the funnel stops, **Latest session** can also reuse one or two available runs from the guided manifest and never reruns models.
 
 ## Apertura immediata / Open immediately
 
@@ -106,7 +106,14 @@ Revisionare il JSON e poi selezionare `results/finalists-dashboard-data.json`. �
 
 Review the JSON, then select `results/finalists-dashboard-data.json`. Multiple exports may be selected together: identical runs are deduplicated, while matching IDs with different contents are rejected. Each file is capped at 32 MiB.
 
-Il filtro profilo include anche `thinking` e `showcase`, ma il funnel mostra soltanto la progressione `smoke` → `standard` → `full`. Classifiche e mappe di efficienza restano raggruppate per run e modalità thinking. / The profile filter also includes `thinking` and `showcase`, while the funnel shows only `smoke` → `standard` → `full`. Rankings and efficiency maps stay grouped by run and thinking mode.
+Il filtro profilo include `thinking` e `showcase`. Per una panoramica delle giornate precedenti, scegli **Storico benchmark** nel Percorso Rapido o esegui `python3 dashboard.py --history`. Lo storico mostra il periodo disponibile, comprende i run diretti e le sessioni valide nella directory risultati e lascia consultabili i risultati per sessione, provider e profilo.
+
+The profile filter includes `thinking` and `showcase`. To review previous days, choose **Benchmark history** in the launcher or run `python3 dashboard.py --history`. History shows the date range, includes direct runs and valid guided sessions in the results directory, and preserves each result’s session, provider and profile.
+
+Classifica e Confronto dei fattori usano un riferimento comune per i provider della stessa fase con input, seed e controlli compatibili. Il riferimento usa i minimi di tempo e token delle task idonee per caso e ripetizione. Gli altri run restano visibili nel proprio gruppo. **Dettaglio task** applica l’ordine dei profili e, all’interno, esito e punteggio dal migliore al peggiore.
+
+The leaderboard and factor comparisons use a shared reference for providers in the same phase with compatible inputs, seed and controls. The reference uses the minimum duration and output tokens of eligible tasks per case and repetition. Other runs remain visible in their own groups. **Task details** follows profile order, then outcome and score from best to worst.
+
 
 In alto, **Punteggio complessivo** mostra `overall_score` per modello su un asse fisso da 0 a 100%. Dentro ciascun profilo, le barre Instant (`off`) e Thinking sono affiancate sotto lo stesso modello. Ogni barra conserva il risultato del proprio run. Il puntatore apre il riepilogo, disponibile anche raggiungendo la barra con `Tab`.
 
@@ -114,9 +121,9 @@ At the top, **Overall score** shows each model’s `overall_score` on a fixed 0�
 
 In **Dettaglio task / Task details**, l'export schema 3 mostra i modelli esclusi in schede separate dalle task svolte: il motivo è un codice sintetico derivato dal controllo thinking o dall'audit d'integrità, con backend sandbox effettivo. Filtrando un modello escluso prima delle task, il conteggio task resta zero. L'esclusione non dimostra da sola che la sandbox OS abbia bloccato l'azione. Gli export schema 1/2 restano importabili ma non contengono questi motivi. / Schema-3 exports show excluded models in separate cards with a sanitized thinking or integrity reason and the effective sandbox backend. A model excluded before tasks still has zero executed tasks. Exclusion alone does not prove an OS-level block. Schema-1/2 exports remain importable but have no exclusion reasons.
 
-La **Mappa di efficienza / Efficiency map** usa `quality_score` sull’asse verticale e, in due grafici distinti, durata mediana o token mediani sull’asse orizzontale logaritmico. In alto a sinistra si trovano i risultati di maggiore qualità e minore costo operativo. La numerazione dei punti rimanda alla legenda; i tre stili distinguono completamento pieno, parziale e nullo. I punti sono raggiungibili con `Tab` e aggiornano un riepilogo testuale. Non è presente una curva di tendenza e non viene creato alcun rank combinato tra coorti.
+Le **Mappe di efficienza** usano `quality_score` sull’asse verticale e durata mediana o token mediani sull’asse orizzontale logaritmico. Modelli uguali mantengono lo stesso simbolo tra provider. La linea di Pareto collega le osservazioni non dominate secondo qualità e costo per la singola mappa. Raggiungi un punto con `Tab` per leggere provider, valori ed eventuale appartenenza alla frontiera.
 
-The **Efficiency map** uses `quality_score` on the vertical axis and, in two separate plots, median duration or median output tokens on a logarithmic horizontal axis. The upper-left area represents higher quality at lower operating cost. Point numbers map to the legend, and three styles distinguish full, partial, and zero completion. Points are keyboard-focusable and update a textual summary. No trend line or cross-cohort combined ranking is produced.
+The **Efficiency maps** use `quality_score` on the vertical axis and median duration or median output tokens on the logarithmic horizontal axis. The same model keeps its marker across providers. The Pareto line connects nondominated observations for that plot’s quality and cost metrics. Use `Tab` to inspect the provider, values and frontier membership.
 
 L'importazione resta nella memoria della scheda del browser. Non invia dati, non scrive file e si annulla ricaricando la pagina. Solo lingua e tema vengono memorizzati come preferenze locali.
 
@@ -141,7 +148,7 @@ node --test dashboard/tests/dashboard.test.js
 
 - **`index.html` non mostra dati tramite `file://` / `index.html` shows no data through `file://`**: avviare `python3 dashboard.py` oppure generare prima lo snapshot locale opzionale.
 - **Il browser non si apre / The browser does not open**: usare `python3 dashboard.py --no-open` e aprire l'URL stampato.
-- **La dashboard del percorso guidato non parte / Guided dashboard does not start**: usare **Riapri dashboard / Reopen dashboard** nella GUI dopo aver risolto il problema locale. Da uno a quattro run disponibili vengono riutilizzati e non modificati.
+- **La dashboard del percorso guidato non parte / Guided dashboard does not start**: usare **Ultima sessione / Latest session** nella GUI dopo aver risolto il problema locale. Da uno a quattro run disponibili vengono riutilizzati e non modificati.
 - **Porta occupata / Port already in use**: omettere `--port`, usare `--port 0` o scegliere un altro numero.
 - **Run ignorato / Run skipped**: verificare che la directory immediatamente sotto `results/` contenga `run.json` e `report.json` schema 2, 3 o 4 compatibili. Passarla esplicitamente per ottenere un errore dettagliato.
 - **File rifiutato / File rejected**: verificare che sia un export dashboard schema 1 o 2 creato da `dashboard-data`, non un report raw, e che non superi 32 MiB.
@@ -162,10 +169,15 @@ The Questionnaire section shows answer coverage, omissions, truncation, grading 
 
 ## Preliminary (schema 4)
 
-Passare anche la directory Preliminary a `python3 dashboard.py` oppure a `benchmark.py dashboard-data`. La sezione dedicata mostra mediane [min–max], metriche N/D, campioni falliti/troncati e conteggi di affidabilità, separati per run e thinking. Non aggiunge punti, mappe qualità o stadi al funnel. Export 1/2/3 restano compatibili; soltanto aggregati in whitelist passano nello schema 4.
+Passare anche la directory Preliminary a `python3 dashboard.py` oppure a `benchmark.py dashboard-data`. La sezione dedicata mostra mediane [min–max], metriche N/D, campioni falliti/troncati e conteggi di affidabilità, raggruppati per fase compatibile o per run, mantenendo distinte le modalità thinking. Non aggiunge punti, mappe qualità o stadi al funnel. Export 1/2/3 restano compatibili; soltanto aggregati in whitelist passano nello schema 4.
 
-Include a Preliminary directory in `python3 dashboard.py` or `benchmark.py dashboard-data`. Its separate section shows medians [min–max], N/A telemetry, failed/truncated samples and grounding counts by run/thinking. It adds no scores, quality-map points or funnel stages. Legacy exports 1/2/3 remain supported; schema 4 contains only whitelisted aggregates. See [Preliminary](QUICK-START_Preliminary.md).
+Include a Preliminary directory in `python3 dashboard.py` or `benchmark.py dashboard-data`. Its separate section shows medians [min–max], N/A telemetry, failed/truncated samples and grounding counts by compatible phase or run, with thinking modes separated. It adds no scores, quality-map points or funnel stages. Legacy exports 1/2/3 remain supported; schema 4 contains only whitelisted aggregates. See [Preliminary](QUICK-START_Preliminary.md).
 
 Le tabelle Preliminary sono distinte e titolate «Reattività e velocità» e «Affidabilità rispetto alle fonti». La nota sui token/s E2E è sotto la prima tabella. Dati assenti sono mostrati una sola volta come Non disponibile, senza intervalli fittizi. I grafici sottostanti usano barre da zero, unità separate e valori espliciti, mantenendo run e modalità thinking distinti; gli esclusi e i valori mancanti non hanno barre numeriche. Le risposte corrette mostrano conteggi e frazioni, gli errori restano conteggi separati. Ogni riga dei grafici è accessibile da tastiera.
 
 Preliminary tables have separate headings for responsiveness and grounding. The E2E tokens/s note follows the first table. Missing values appear once as unavailable, without fabricated ranges. Charts below use zero-based bars, separate units and explicit values, preserving run/thinking cohorts; excluded or missing measurements have no numeric bars. Correct responses show counts and fractions; error types remain separate counts. Chart rows are keyboard accessible.
+
+
+Nelle tabelle Preliminary ordina prima per quota di campioni completati, poi per tempo al primo testo nella reattività o accuratezza nell’affidabilità. I grafici mettono in alto il valore migliore per la singola misura. I provider sono identificabili accanto ai modelli.
+
+Preliminary tables order by completion share first, then time to first answer for responsiveness or accuracy for grounding. Each chart puts the best value for its metric first. Provider names identify the model’s source.

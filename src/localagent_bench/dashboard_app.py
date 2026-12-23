@@ -121,16 +121,19 @@ def resolve_run_directories(paths: Iterable[Path], *, root: Path) -> list[Path]:
 
 
 def render_dataset_script(dataset: dict[str, Any], *, source: str, skipped_runs: int = 0,
-                          session: dict[str, Any] | None = None) -> bytes:
+                          session: dict[str, Any] | None = None,
+                          sessions: list[dict[str, Any]] | None = None) -> bytes:
     """Serialize validated public data as a classic script that also works under file://."""
     validate_dashboard_data(dataset)
     metadata = {
-        "source": source if source in {"snapshot", "local", "import"} else "snapshot",
+        "source": source if source in {"snapshot", "local", "import", "history"} else "snapshot",
         "run_count": len(dataset["runs"]),
         "skipped_runs": max(0, int(skipped_runs)),
     }
     if session is not None:
         metadata["session"] = session
+    if sessions is not None:
+        metadata["sessions"] = sessions
     payload = json.dumps(dataset, ensure_ascii=True, separators=(",", ":"))
     meta = json.dumps(metadata, ensure_ascii=True, separators=(",", ":"))
     return (
@@ -257,6 +260,7 @@ def create_dashboard_server(
     source: str,
     skipped_runs: int = 0,
     session: dict[str, Any] | None = None,
+    sessions: list[dict[str, Any]] | None = None,
 ) -> ThreadingHTTPServer:
     """Create, but do not start, a loopback-only dashboard server."""
     if host != "127.0.0.1":
@@ -269,7 +273,8 @@ def create_dashboard_server(
     handler = partial(
         DashboardRequestHandler,
         assets_directory=assets,
-        dataset_script=render_dataset_script(dataset, source=source, skipped_runs=skipped_runs, session=session),
+        dataset_script=render_dataset_script(dataset, source=source, skipped_runs=skipped_runs,
+                                             session=session, sessions=sessions),
     )
     try:
         return ThreadingHTTPServer((host, port), handler)
@@ -285,6 +290,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("run_dirs", nargs="*", type=Path, help="Directory di run; default: run compatibili in results/")
     parser.add_argument("--config", type=Path, default=ROOT / "benchmark.json")
     parser.add_argument("--session", type=Path, help="Manifesto di sessione multiprovider / Multi-provider session manifest")
+    parser.add_argument("--history", action="store_true", help="Risultati locali e sessioni guidate precedenti / Local runs and past guided sessions")
     parser.add_argument("--dataset", type=Path, help="Usa un dashboard-data.json già esportato")
     parser.add_argument("--port", type=int, help="Porta loopback; 0 sceglie automaticamente")
     parser.add_argument("--no-open", action="store_true", help="Non apre automaticamente il browser")
@@ -316,7 +322,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         config = load_config(args.config)
         if args.refresh_snapshot:
-            if args.session or args.dataset or args.run_dirs or args.no_open or args.port is not None:
+            if args.session or args.history or args.dataset or args.run_dirs or args.no_open or args.port is not None:
                 raise DashboardAppError("--refresh-snapshot non accetta opzioni di avvio o sorgenti alternative")
             dataset = load_dashboard_dataset(config.dashboard.snapshot_source, root=config.root)
             target = config.dashboard.assets_directory / SNAPSHOT_SCRIPT
@@ -325,7 +331,14 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         session = None
-        if args.session:
+        sessions = None
+        if args.history:
+            if args.session or args.dataset or args.run_dirs:
+                raise DashboardAppError("--history richiede una sorgente esclusiva / --history requires an exclusive source")
+            from .dashboard_history import load_dashboard_history
+            dataset, sessions, skipped = load_dashboard_history(config.dashboard.results_directory, root=config.root)
+            source = "history"
+        elif args.session:
             if args.dataset or args.run_dirs:
                 raise DashboardAppError("--session richiede una sorgente esclusiva / --session requires an exclusive source")
             from .session_dashboard import load_session_dashboard
@@ -343,13 +356,15 @@ def main(argv: list[str] | None = None) -> int:
             source=source,
             skipped_runs=skipped,
             session=session,
+            sessions=sessions,
         )
         actual_port = int(server.server_address[1])
         url = f"http://127.0.0.1:{actual_port}/"
         print(f"Dashboard: {url}")
         print(f"Run caricati: {len(dataset['runs'])}; Ctrl+C per terminare")
         if skipped:
-            print(f"Run incompatibili ignorati: {skipped}")
+            label = "Fonti ignorate" if args.history else "Run incompatibili ignorati"
+            print(f"{label}: {skipped}")
         should_open = config.dashboard.open_browser and not args.no_open
         if should_open:
             try:

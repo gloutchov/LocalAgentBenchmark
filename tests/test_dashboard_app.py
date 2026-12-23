@@ -27,6 +27,8 @@ from localagent_bench.dashboard_app import (
     write_snapshot_script,
 )
 from localagent_bench.dashboard_data import validate_dashboard_data
+from localagent_bench.dashboard_history import load_dashboard_history
+from localagent_bench.session_dashboard import load_session_dashboard
 
 
 SNAPSHOT_SOURCE = ROOT / "cases" / "results_dashboard" / "fixture" / "dashboard-data.json"
@@ -55,6 +57,42 @@ def _write_minimal_run(root: Path, name: str = "run-ok") -> Path:
     (run / "run.json").write_text(json.dumps(manifest), encoding="utf-8")
     (run / "report.json").write_text(json.dumps(report), encoding="utf-8")
     return run
+
+
+def _write_session(root: Path, *, mismatch: bool = False) -> Path:
+    session = root / "results" / "guided-multi-20261222-123000-123abc"
+    run_dirs = []
+    phases = []
+    for provider, elapsed, tokens in (("ollama", 10, 200), ("lmstudio", 20, 100)):
+        run = _write_minimal_run(session, f"smoke-{provider}")
+        manifest_path = run / "run.json"
+        manifest = json.loads(manifest_path.read_text())
+        controls = {"version": 1, "requested": "off", "reasoning_effort": "none", "status": "passed"}
+        manifest.update(
+            finished_at="2026-12-22T13:00:00+00:00", session={"id": session.name, "input_sha256": "a" * 64},
+            configuration={"provider_kind": provider, "thinking": "off"}, thinking_control=controls,
+            order_seed=18 if mismatch and provider == "lmstudio" else 17,
+            cases=["synthetic"], repetitions=1, environment={"pi": "test-version"},
+        )
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        report_path = run / "report.json"
+        report = json.loads(report_path.read_text())
+        report["leaderboard"] = [{"model": "model-a", "overall_score": 92, "quality_score": 90,
+                                 "median_duration_seconds": elapsed, "median_output_tokens": tokens}]
+        report["results"] = [{"model": "model-a", "case_id": "synthetic", "status": "ok",
+                              "case_weight": 1, "grade": {"score": 90}, "duration_seconds": elapsed,
+                              "metrics": {"usage": {"output": tokens}}, "integrity": {"valid_for_ranking": True},
+                              "private_output": "PRIVATE-SYNTHETIC"}]
+        report_path.write_text(json.dumps(report), encoding="utf-8")
+        run_dirs.append(run.relative_to(root).as_posix())
+        phases.append({"provider": provider, "profile": "smoke", "models": ["model-a"], "status": "completed"})
+
+    manifest = session / "guided-run.json"
+    manifest.write_text(json.dumps({
+        "schema_version": 1, "mode": "multi_provider", "status": "completed",
+        "dashboard": {"run_directories": run_dirs}, "phases": phases,
+    }), encoding="utf-8")
+    return manifest
 
 
 class DashboardAppTests(unittest.TestCase):
@@ -97,6 +135,51 @@ class DashboardAppTests(unittest.TestCase):
 
             self.assertEqual([valid.resolve()], discovered)
             self.assertEqual(["run-invalid"], skipped)
+
+    def test_history_keeps_separate_dates_and_confines_recorded_runs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            results = root / "results"
+            _write_minimal_run(results, "standalone")
+            for day in ("20261220", "20261221", "20261223"):
+                session = results / f"guided-{day}"
+                run = _write_minimal_run(session, "smoke")
+                relative = run.relative_to(root).as_posix() if day != "20261223" else "results/standalone"
+                (session / "guided-run.json").write_text(json.dumps({
+                    "schema_version": 1, "status": "completed", "dashboard": {"run_directories": [relative]},
+                }), encoding="utf-8")
+            manifest = _write_session(root)
+            (results / "guided-symlink").symlink_to(manifest.parent, target_is_directory=True)
+            original = {file: file.read_bytes() for file in results.glob("**/*.json")}
+
+            dataset, sessions, skipped = load_dashboard_history(results, root=root)
+
+            self.assertEqual({run["id"] for run in dataset["runs"]}, {
+                "standalone", "guided-20261220--smoke", "guided-20261221--smoke", "smoke-lmstudio", "smoke-ollama",
+            })
+            self.assertEqual(skipped, 1)
+            self.assertEqual(len(sessions), 1)
+            script = render_dataset_script(dataset, source="history", sessions=sessions).decode()
+            self.assertIn('"source":"history"', script)
+            self.assertNotIn("PRIVATE-SYNTHETIC", script)
+            self.assertEqual({file: file.read_bytes() for file in original}, original)
+
+    def test_session_comparison_scores_use_a_shared_reference_and_match_seed(self):
+        for mismatch in (False, True):
+            with self.subTest(mismatch=mismatch), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                path = _write_session(root, mismatch=mismatch)
+                dataset, session = load_session_dashboard(path, root=root, results=root / "results")
+                self.assertEqual([run["leaderboard"][0]["overall_score"] for run in dataset["runs"]], [92, 92])
+                if mismatch:
+                    self.assertNotIn("cohorts", session)
+                else:
+                    scores = {row["run_id"]: row for row in session["cohorts"][0]["scores"]}
+                    self.assertEqual(scores["smoke-ollama"]["speed_score"], 100)
+                    self.assertEqual(scores["smoke-ollama"]["token_efficiency_score"], 50)
+                    self.assertEqual(scores["smoke-lmstudio"]["speed_score"], 50)
+                    self.assertEqual(scores["smoke-lmstudio"]["token_efficiency_score"], 100)
+                    self.assertEqual({row["overall_score"] for row in scores.values()}, {89.5})
 
     def test_explicit_runs_must_be_unique_and_inside_root(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as directory, tempfile.TemporaryDirectory() as outside:
