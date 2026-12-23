@@ -4,7 +4,7 @@ Benchmark personale, ripetibile e offline per confrontare modelli locali usati c
 
 Personal, repeatable, offline benchmark for comparing local models used as coding agents through [Pi](https://pi.dev). It supports Ollama, LM Studio, the llama.cpp `llama-server` router, Unsloth with an inference-only key, Colibrì, and Strata. Its scenarios derive from this repository's operating rules: small patches, modular architecture, tests, security, configuration, i18n, documentation, and Git discipline.
 
-Versione / Version: **0.21.0**
+Versione / Version: **0.22.0**
 Piattaforme / Platforms: macOS, Windows, Linux
 Verifica reale / Real-world validation: **0.13.3: smoke reali Pi con Ollama, LM Studio e llama.cpp su macOS, con Seatbelt `required`, controllo thinking e integrità verificati. I percorsi guidati completi dei tre provider e lo smoke Pi/Ollama su Windows appartengono a versioni precedenti; non sono stati eseguiti smoke reali 0.13.3 su Windows o Linux. / 0.13.3: real Pi smoke runs with Ollama, LM Studio, and llama.cpp on macOS, with Seatbelt `required`, thinking control, and integrity verified. Full guided runs for all three providers and the Pi/Ollama smoke on Windows belong to earlier versions; no real 0.13.3 smoke runs have been performed on Windows or Linux.**
 Licenza / License: Apache-2.0
@@ -297,6 +297,10 @@ At the top, **Overall score** shows absolute percentages by model and profile, w
 Le **Mappe di efficienza** mostrano qualità rispetto a durata e token mediani su assi orizzontali logaritmici. Ogni modello mantiene il proprio simbolo quando compare su provider diversi. La linea tratteggiata collega i punti della frontiera di Pareto. Classifica, fattori e Preliminary affiancano i provider della stessa fase verificata, con provenienza visibile.
 
 **Efficiency maps** plot quality against median duration and tokens on logarithmic horizontal axes. A model keeps its marker across providers. A dashed line connects the Pareto frontier. Rankings, factors and Preliminary show providers from the same verified phase together and identify each result’s source.
+
+Nello **Storico benchmark**, le ripetizioni dello stesso caso vengono raggruppate per modello, provider e modalità. I dettagli mostrano massimo, minimo e media. **Media migliore nei test** usa tutti i tentativi con punteggio valido, anche delle selezioni libere. **Esporta in CSV** scarica le task visibili. **Esporta come sito** scarica uno ZIP statico con il dataset ridotto caricato dal launcher, pronto per la revisione e la pubblicazione manuale su GitHub Pages.
+
+In **Benchmark history**, repeated attempts at the same case are grouped by model, provider, and mode. Details show the highest, lowest, and mean score. **Highest average test score** uses all valid scored attempts, including custom selections. **Export to CSV** downloads the visible tasks. **Export as site** downloads a static ZIP with the reduced dataset loaded by the launcher, ready for review and manual publication to GitHub Pages.
 
 Nel selettore **Scegli file / Choose files**, aprire esclusivamente uno o più file `dashboard-data.json` creati con `python3 benchmark.py dashboard-data ...`: non selezionare `run.json`, `report.json`, directory di run o artefatti raw. L'importazione avviene localmente nel browser, non carica file in rete e non li salva nel repository.
 

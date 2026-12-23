@@ -4,6 +4,7 @@
   const Core = window.LocalAgentDashboardCore;
   const I18n = window.LocalAgentDashboardI18n;
   const UI = window.LocalAgentDashboardUI;
+  const Csv = window.LocalAgentDashboardCsv;
   const MAX_FILE_BYTES = 32 * 1024 * 1024;
   const LANGUAGE_KEY = "localagent-dashboard-language";
   const THEME_KEY = "localagent-dashboard-theme";
@@ -21,6 +22,7 @@
     languagePreference: "auto",
     themePreference: "auto",
     status: { key: "", values: {} },
+    view: null,
   };
 
   function storageGet(key, fallback) {
@@ -113,7 +115,14 @@
     directionButton.setAttribute("aria-label", I18n.translate("sort_direction", { direction: I18n.translate(direction) }));
 
     const sessions = state.meta.sessions || (state.meta.session ? [state.meta.session] : []);
-    const view = Core.createDashboardView(state.dataset, state.filters, sessions);
+    const history = state.meta.source === "history";
+    const view = Core.createDashboardView(state.dataset, state.filters, sessions, history);
+    state.view = view;
+    document.getElementById("export-csv").disabled = !view.taskResults.length;
+    document.getElementById("export-site").hidden = state.meta.site_export !== true;
+    document.getElementById("export-site-note").hidden = state.meta.site_export !== true;
+    document.getElementById("history-chart-note").hidden = !history;
+    document.getElementById("history-task-note").hidden = !history;
     UI.renderSource(state.meta, view);
     UI.renderKpis(view);
     UI.renderIntegrity(view);
@@ -123,7 +132,7 @@
     UI.renderComparison(view);
     UI.renderEfficiency(view);
     UI.renderFunnel(view);
-    UI.renderSession(sessions, view, state.meta.source === "history");
+    UI.renderSession(sessions, view, history);
     UI.renderTasks(view, UI.showTaskDialog);
     UI.renderRuns(view);
     renderStatus();
@@ -178,7 +187,18 @@
     render();
   }
 
+  function downloadCsv() {
+    const csv = Csv.buildCsv(state.view);
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = state.view.history ? "localagent-history.csv" : "localagent-results.csv";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function bindEvents() {
+    document.getElementById("export-csv").addEventListener("click", downloadCsv);
     document.getElementById("language").addEventListener("change", (event) => {
       state.languagePreference = event.target.value;
       storageSet(LANGUAGE_KEY, state.languagePreference);

@@ -545,10 +545,10 @@
     });
   }
 
-  function groupRows(rows) {
+  function groupRows(rows, key = (row) => row.cohort_id || row.run_id) {
     const groups = new Map();
     for (const row of rows) {
-      const id = row.cohort_id || row.run_id;
+      const id = key(row);
       if (!groups.has(id)) groups.set(id, []);
       groups.get(id).push(row);
     }
@@ -614,7 +614,53 @@
     return cohorts;
   }
 
-  function createDashboardView(dataset, filters, sessions = []) {
+  function scoreSummary(rows, getScore) {
+    let best = null;
+    let worst = null;
+    let total = 0;
+    let count = 0;
+    let bestRow = rows[0];
+    for (const row of rows) {
+      const score = getScore(row);
+      if (!Number.isFinite(score)) continue;
+      if (best === null || score > best) {
+        best = score;
+        bestRow = row;
+      }
+      worst = worst === null ? score : Math.min(worst, score);
+      total += score;
+      count += 1;
+    }
+    return { best, worst, average: count ? total / count : null, count, bestRow };
+  }
+
+  function historyTaskScore(task) {
+    if (task.state === "integrity_excluded" || task.integrity_valid === false ||
+        !Number.isFinite(task.score) || task.max_score === 0) return null;
+    return task.score * 100 / (task.max_score ?? 100);
+  }
+
+  function historyResults(tasks) {
+    return [...groupRows(tasks, (task) => JSON.stringify([
+      task.provider, task.model_id, task.case_id, task.thinking_mode,
+    ])).values()].map((rows) => {
+      const { bestRow, ...scores } = scoreSummary(rows, historyTaskScore);
+      return { ...bestRow, history_scores: scores, attempt_count: rows.length };
+    });
+  }
+
+  function historyLeader(tasks) {
+    const models = groupRows(tasks, (task) => JSON.stringify([task.provider, task.model_id]));
+    const standings = [...models.values()].map((rows) => {
+      const { average, count } = scoreSummary(rows, historyTaskScore);
+      return { model: rows[0].model, average, count };
+    });
+    return standings.filter((row) => row.count).sort((a, b) =>
+      b.average - a.average || a.model.localeCompare(b.model)
+    )[0] || null;
+  }
+
+  function createDashboardView(dataset, filters, sessions = [], history = false) {
     validateDashboardData(dataset);
     const options = filters && isObject(filters) ? filters : {};
     const selectedProfile = dataset.profile_order.includes(options.profile) ? options.profile : "all";
@@ -656,15 +702,16 @@
     const profilePositions = new Map(dataset.profile_order.map((profile, index) => [profile, index]));
     const outcomePositions = new Map(["passed", "below_threshold", "timeout", "error", "missing_score", "integrity_excluded"]
       .map((outcome, index) => [outcome, index]));
-    const tasks = runs
-      .flatMap((run) => run.tasks.map((task) => tagged(run, task)))
-      .filter((task) => selectedModel === "all" || task.model === selectedModel)
-      .filter((task) => {
-        if (!query) return true;
-        return [task.model, task.case_id, task.case_title, task.case_title_en, task.category]
-          .filter((value) => typeof value === "string")
-          .some((value) => value.toLocaleLowerCase().includes(query));
-      }).sort((left, right) =>
+    const rankedTasks = runs.flatMap((run) => run.tasks.map((task) => ({
+      ...tagged(run, task),
+      ...(history && run.integrity.disqualified_models.includes(task.model) ? { state: "integrity_excluded" } : {}),
+    }))).filter((task) => selectedModel === "all" || task.model === selectedModel);
+    const tasks = rankedTasks.filter((task) => {
+      if (!query) return true;
+      return [task.model, task.case_id, task.case_title, task.case_title_en, task.category]
+        .filter((value) => typeof value === "string")
+        .some((value) => value.toLocaleLowerCase().includes(query));
+    }).sort((left, right) =>
         profilePositions.get(left.profile) - profilePositions.get(right.profile)
         || outcomePositions.get(left.state) - outcomePositions.get(right.state)
         || compareRows(left, right, "score", "desc")
@@ -711,6 +758,7 @@
       runCount: runs.length,
       modelCount: visibleModels.length,
       taskCount: tasks.length,
+      historyLeader: history ? historyLeader(rankedTasks) : null,
       bestScore: runs.some((run) => run.session_id) && runs.length > 1 ? null : bestScore,
       passedCount: tasks.filter((task) => task.state === "passed").length,
       belowThresholdCount: tasks.filter((task) => task.state === "below_threshold").length,
@@ -732,10 +780,12 @@
       profiles: [...dataset.profile_order],
       runs: clone(runs),
       leaderboard,
+      history,
       comparisonRows,
       efficiency,
       funnel,
       tasks,
+      taskResults: history ? historyResults(tasks) : tasks,
       exclusions,
       availableModels,
       summary,
@@ -748,6 +798,7 @@
     PROVIDER_LABELS,
     buildEfficiencyCohorts,
     buildFunnel,
+    scoreSummary,
     buildLogDomain,
     groupRows,
     sessionOutcomeGroups,

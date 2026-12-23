@@ -1464,3 +1464,35 @@ noscript {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.export-button {
+  min-height: 2.75rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.55rem;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  align-content: center;
+}
+
+.export-button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.export-button:not(:disabled):hover {
+  border-color: var(--blue);
+}
+
+.kpi-note {
+  overflow-wrap: anywhere;
+}

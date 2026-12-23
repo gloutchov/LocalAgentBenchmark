@@ -1,10 +1,21 @@
 # Piano di sviluppo / Development Plan
 
-Versione corrente / Current version: **0.21.0**.
+Versione corrente / Current version: **0.22.0**.
 
 ## Piano esecutivo corrente / Current execution plan
 
 **C18** è integrata e verificata. Il checkpoint remoto e la release sorgente `v0.17.0` sono pubblicati.
+
+### M23 – Sintesi dello storico ed esportazione / History summaries and exports
+
+- **Branch e versione / Branch and version** — `milestone/23-storico-export`, `+0.1.0` → `0.22.0`, checkpoint `milestone/C23`, release sorgente / source release `v0.22.0`.
+- **Obiettivo** — Riunire le ripetizioni dei casi nello Storico, mostrare la media più alta per modello e provider e scaricare i risultati come CSV o sito statico.
+- **Goal** — Group repeated cases in History, show the highest average test score by model and provider, and download results as CSV or as a static site.
+- **Accettazione** — Nello Storico raggruppare tentativi per caso, provider, modello e modalità. Mostrare massimo, minimo e media aritmetica dei punteggi validi. Calcolare il riepilogo su ogni tentativo con punteggio, a prescindere da torneo e profilo, e mantenere il calcolo del singolo run. Il CSV segue i filtri. Lo ZIP contiene il dataset ridotto caricato dal launcher e si apre da file e sotto un prefisso URL Pages. Verificare che gli export restino locali e che nessun file raw sia accessibile.
+- **Acceptance** — In History, group attempts by case, provider, model, and mode. Show the maximum, minimum, and arithmetic mean of valid scores. Compute the summary from every scored attempt across tournament and independent profiles. Preserve single-run scoring. CSV follows the filters. The ZIP contains the reduced dataset loaded by the launcher and opens both from a file and under a Pages URL prefix. Verify that downloads stay local and raw files remain inaccessible.
+- **Test e documenti / Tests and docs** — Test Python e Node, compilazione, prova del server loopback e del sito estratto in browser, temi, lingua, tastiera e layout responsive. Aggiornare README, manuali, quick start Dashboard, modello di sicurezza, mappa e piano. / Python and Node tests, compilation, loopback and unpacked-site browser checks, themes, languages, keyboard, and responsive layout. Update the README, manuals, Dashboard quick start, security model, repository map, and plan.
+- **Verifiche / Verification** — Su macOS con Node 24 e Pi 1.6.0, unittest ha eseguito 295 test con 290 pass e 5 skip nativi Windows/Linux. Sono passati 22 test Node, compilazione e validazione di sei casi. Chrome ha verificato download, tastiera, IT/EN, tema chiaro/scuro, layout 1440/390 px e sito estratto da file e sotto un prefisso URL, senza richieste remote. Controllo in sola lettura sullo storico locale con 31 run, 103 tentativi e 42 righe di sintesi. / On macOS with Node 24 and Pi 1.6.0, unittest ran 295 tests with 290 passes and 5 native Windows/Linux skips. The 22 Node tests, compilation, and six case validations passed. Chrome checked downloads, keyboard access, IT/EN, light/dark, 1440/390 px layouts, and the unpacked site from both a file and a URL prefix, with no remote requests. A read-only local history check found 31 runs, 103 attempts, and 42 summary rows.
+- **Stato / Status** — Implementata e verificata in locale, in attesa del controllo del progettista / Implemented and verified locally, awaiting owner review.
 
 ### C22 – Storico benchmark e confronti multiprovider / Benchmark history and multi-provider comparisons
 

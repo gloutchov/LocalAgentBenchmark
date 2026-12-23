@@ -96,17 +96,23 @@
 
   function renderKpis(view) {
     const container = document.getElementById("kpis");
+    const leader = view.summary.historyLeader;
+    const best = view.history ? leader?.average : view.summary.bestScore;
     const items = [
       ["runs", view.summary.runCount, "accent-blue"],
       ["models", view.summary.modelCount, "accent-cyan"],
       ["tasks", view.summary.taskCount, "accent-orange"],
-      ["best_score", view.summary.bestScore === null ? t("unknown") : formatNumber(view.summary.bestScore, 1), "accent-green"],
+      [view.history ? "best_average" : "best_score", formatNumber(best, view.history ? 2 : 1), "accent-green"],
     ];
     container.replaceChildren(
       ...items.map(([label, value, accent]) => {
         const card = element("article", `kpi-card ${accent}`);
         card.append(element("p", "kpi-label", t(label)), element("p", "kpi-value", value));
-        if (label === "best_score" && view.summary.bestScore !== null) card.append(element("p", "kpi-note", t("score_suffix")));
+        if (label === "best_score" && best !== null) card.append(element("p", "kpi-note", t("score_suffix")));
+        if (label === "best_average" && leader) {
+          card.append(element("p", "kpi-note", leader.model),
+            element("p", "kpi-note", t("average_sample", { count: leader.count })));
+        }
         return card;
       })
     );
@@ -276,6 +282,15 @@
     return mode === "unknown" ? "unknown" : "thinking";
   }
 
+  function rangeSummary(scores) {
+    return t("score_range", {
+      best: formatNumber(scores.best, 2),
+      worst: formatNumber(scores.worst, 2),
+      average: formatNumber(scores.average, 2),
+      count: scores.count,
+    });
+  }
+
   function renderOverallProfile(profile, models) {
     const section = element("section", "overall-profile");
     const title = element("h3", "", profile);
@@ -318,7 +333,9 @@
         const modeName = mode === "thinking" ? `${t("overall_thinking")} (${row.thinking_mode})` : t(`overall_${mode}`);
         const x = center - rows.length * 19 + barIndex * 38 + 4;
         const height = plotHeight * Math.min(100, Math.max(0, row.overall_score)) / 100;
-        const summary = `${model} · ${modeName} · ${t("overall")}: ${formatNumber(row.overall_score, 2)}% · ${t("quality")}: ${formatNumber(row.quality_score, 2)}% · ${row.run_id}`;
+        const scoreDetail = row.history_scores ? rangeSummary(row.history_scores)
+          : `${t("overall")}: ${formatNumber(row.overall_score, 2)}% · ${t("quality")}: ${formatNumber(row.quality_score, 2)}%`;
+        const summary = `${model} · ${modeName} · ${scoreDetail} · ${row.run_id}`;
         const bar = svgElement("g", `overall-bar overall-${mode}`, { tabindex: 0, role: "img", "aria-label": summary });
         bar.append(
           svgElement("title", "", {}, summary),
@@ -352,7 +369,16 @@
       models.get(row.model).push(row);
     });
     const charts = [...profiles].map(([profile, models]) => {
-      models.forEach((rows) => rows.sort((a, b) => a.thinking_mode.localeCompare(b.thinking_mode) || a.run_id.localeCompare(b.run_id)));
+      for (const [model, rows] of models) {
+        rows.sort((a, b) => a.thinking_mode.localeCompare(b.thinking_mode) || a.run_id.localeCompare(b.run_id));
+        if (view.history) {
+          const grouped = Core.groupRows(rows, (row) => row.thinking_mode);
+          models.set(model, [...grouped.values()].map((attempts) => {
+            const { bestRow, ...scores } = Core.scoreSummary(attempts, (row) => row.overall_score);
+            return { ...bestRow, history_scores: scores };
+          }));
+        }
+      }
       return renderOverallProfile(profile, models);
     });
     container.replaceChildren(...(charts.length ? charts : [emptyState("no_leaderboard")]));
@@ -600,16 +626,17 @@
       });
       parts.push(exclusionList);
     }
-    if (!view.tasks.length && !parts.length) {
+    if (!view.taskResults.length && !parts.length) {
       container.replaceChildren(emptyState("no_tasks"));
       return;
     }
-    if (!view.tasks.length) {
+    if (!view.taskResults.length) {
       container.replaceChildren(...parts);
       return;
     }
-    const { wrapper, body } = tableShell(["model", "case", "profile", "thinking_control", "state", "overall", "duration", "output_tokens", "actions"]);
-    view.tasks.forEach((task) => {
+    const scoreHeading = view.history ? "best_score" : "overall";
+    const { wrapper, body } = tableShell(["model", "case", "profile", "thinking_control", "state", scoreHeading, "duration", "output_tokens", "actions"]);
+    view.taskResults.forEach((task) => {
       const row = document.createElement("tr");
       const model = document.createElement("td");
       resultLabel(model, task);
@@ -624,7 +651,10 @@
       const stateKind = task.state === "passed" ? "passed" : task.state === "below_threshold" ? "below" : "error";
       state.append(badge(stateLabel(task.state), stateKind));
       const score = document.createElement("td");
-      score.textContent = formatNumber(task.score, 1);
+      const scores = task.history_scores;
+      score.textContent = scores?.count ? `${formatNumber(scores.best, 2)}%` : formatNumber(view.history ? null : task.score, 1);
+      const summary = scores?.count ? rangeSummary(scores) : "";
+      if (summary) score.title = summary;
       const duration = document.createElement("td");
       duration.textContent = formatDuration(task.duration_seconds);
       const tokens = document.createElement("td");
@@ -632,6 +662,7 @@
       const actions = document.createElement("td");
       const button = element("button", "detail-button", t("details"));
       button.type = "button";
+      if (summary) button.setAttribute("aria-label", `${t("details")} · ${title} · ${summary}`);
       button.addEventListener("click", () => onDetails(task));
       actions.append(button);
       row.append(model, caseCell, profile, thinking, state, score, duration, tokens, actions);
@@ -760,7 +791,14 @@
       ["integrity_valid", task.integrity_valid === null ? t("unknown") : t(task.integrity_valid ? "yes" : "no")],
     ];
     entries.forEach(([label, value]) => grid.append(element("dt", "", t(label)), element("dd", "", value)));
-    content.replaceChildren(grid);
+    const scores = task.history_scores;
+    if (scores) {
+      const attempts = t("history_attempts", { count: task.attempt_count });
+      const summary = scores.count ? `${rangeSummary(scores)} · ${attempts}` : attempts;
+      content.replaceChildren(element("p", "section-note", summary), grid);
+    } else {
+      content.replaceChildren(grid);
+    }
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
   }

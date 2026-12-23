@@ -17,6 +17,7 @@
     <script src="js/i18n.js" defer></script>
     <script src="js/preliminary.js" defer></script>
     <script src="js/ui.js" defer></script>
+    <script src="js/csv.js" defer></script>
     <script src="js/app.js" defer></script>
   </head>
   <body>
@@ -68,6 +69,12 @@
             <input id="dataset-files" type="file" accept="application/json,.json" multiple>
           </label>
           <p class="control-help" data-i18n="import_help">Choose only files created by “benchmark.py dashboard-data”; files stay in your browser.</p>
+          <div class="export-actions">
+            <button id="export-csv" class="export-button" type="button" data-i18n="export_csv" disabled>Export to CSV</button>
+            <a id="export-site" class="export-button" href="exports/localagent-dashboard.zip" download
+              aria-describedby="export-site-note" data-i18n="export_site" hidden>Export as site</a>
+          </div>
+          <p id="export-site-note" class="control-help" data-i18n="export_site_note" hidden></p>
         </div>
       </section>
 
@@ -124,6 +131,7 @@
       <section class="panel" aria-labelledby="overall-heading">
         <h2 id="overall-heading" data-i18n="sort_overall">Overall score</h2>
         <p data-i18n="overall_chart_note"></p>
+        <p id="history-chart-note" class="section-note" data-i18n="history_chart_note" hidden></p>
         <div id="overall-chart"></div>
       </section>
 
@@ -190,6 +198,7 @@
             <p class="section-index">07</p>
             <h2 id="tasks-heading" data-i18n="task_details">Task details</h2>
             <p data-i18n="task_intro">Open a row to inspect metrics and state without reading raw artifacts.</p>
+            <p id="history-task-note" data-i18n="history_task_note" hidden></p>
           </div>
         </div>
         <div id="tasks"></div>

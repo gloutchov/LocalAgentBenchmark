@@ -1,6 +1,6 @@
 # Manuale utente – LocalAgent Benchmark
 
-Versione **0.21.0**. Il percorso rapido e il comando `session` accodano modelli di provider diversi. Vedere la [configurazione di Colibrì](QUICK-START_LocalProviders.md#colibrì) e la [guida al confronto con Unsloth](QUICK-START_Colibri-Unsloth.md).
+Versione **0.22.0**. Il percorso rapido e il comando `session` accodano modelli di provider diversi. Vedere la [configurazione di Colibrì](QUICK-START_LocalProviders.md#colibrì) e la [guida al confronto con Unsloth](QUICK-START_Colibri-Unsloth.md).
 
 ## 1. Scopo
 
@@ -176,9 +176,13 @@ Il comando aggrega i run validi soltanto in memoria, avvia un server su `127.0.0
 
 Usa **Ultima sessione** nel Percorso Rapido per aprire i dati dell’ultima sessione guidata. **Storico benchmark** raccoglie run locali e sessioni archiviate della directory risultati configurata, anche da giornate diverse. Il comando equivalente è `python3 dashboard.py --history`. **Apri resoconto…** seleziona un singolo run o una sessione precedente.
 
+Nello **Storico benchmark**, **Dettaglio task** tiene una riga per caso, modello, provider e modalità thinking. Mostra il punteggio più alto e permette di leggere il più basso, la media e il numero di tentativi. **Media migliore nei test** mostra il modello e il provider con la media aritmetica più alta sui tentativi valutabili dei profili selezionati. Include torneo e selezioni indipendenti. Il singolo run usa il suo punteggio complessivo originale.
+
+Usa **Esporta in CSV** per scaricare le righe filtrate di **Dettaglio task**. **Esporta come sito** scarica uno ZIP con tutti i risultati ridotti caricati dal launcher. Estrailo e apri `index.html`. Per pubblicare manualmente su GitHub Pages, segui [la guida Dashboard](QUICK-START_Dashboard.md#esportazione--exports) dopo aver revisionato i dati.
+
 Le **Mappe di efficienza** usano qualità, durata mediana e token mediani. Gli assi orizzontali sono logaritmici. Il modello mantiene il suo simbolo e il dettaglio del punto identifica il provider. La frontiera di Pareto unisce i punti per cui nessun altro modello mostra qualità almeno uguale e costo al massimo uguale con un vantaggio in almeno una misura. I punti sono consultabili con `Tab`.
 
-Classifica e Confronto dei fattori mostrano insieme i provider di una fase verificata con un riferimento comune. Ogni fase resta identificabile per sessione e modalità thinking. La vista Sessione multiprovider distingue gli esiti positivi dagli altri e separa una task fallita dall’integrità non verificata. Dettaglio task ordina per profilo, per esito dal migliore al peggiore e a parità di esito per punteggio.
+Classifica e Confronto dei fattori mostrano insieme i provider di una fase verificata con un riferimento comune. Ogni fase resta identificabile per sessione e modalità thinking. La vista Sessione multiprovider distingue gli esiti positivi dagli altri e separa una task fallita dall’integrità non verificata. Nella vista di un run, **Dettaglio task** ordina per profilo, esito e punteggio.
 
 È possibile scegliere sorgenti e comportamento in modo esplicito:
 
