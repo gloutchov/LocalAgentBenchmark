@@ -767,6 +767,36 @@ class GuidedOrchestrator:
             _write_manifest(self.manifest_path, manifest, root=self.config.root)
             raise wrapped from exc
 
+    def open_dashboard_artifact(self, path: Path) -> None:
+        if path.name == MANIFEST_NAME:
+            self.reopen_dashboard(path)
+            return
+        if (
+            path.name != "report.json"
+            or path.is_symlink()
+            or not path.is_file()
+            or not _inside(path.resolve(), self.config.root.resolve())
+        ):
+            raise GuidedError(
+                "invalid_artifact",
+                "Seleziona guided-run.json o report.json dentro il progetto / "
+                "Select guided-run.json or report.json inside the project",
+            )
+        runs = [path.parent.resolve()]
+        self._start_dashboard(runs)
+
+    def _start_dashboard(self, runs: list[Path], *, session: Path | None = None) -> None:
+        try:
+            self.dashboard_builder(runs)
+            if session is None:
+                command = self._dashboard_command(runs)
+            else:
+                from .multi_provider import session_dashboard_command
+                command = session_dashboard_command(self.config, self.config_path, session)
+            self.dashboard_starter(command, cwd=self.config.root)
+        except (DashboardDataError, GuidedProcessError, OSError) as exc:
+            raise GuidedError("dashboard_failed", str(exc)) from exc
+
     def reopen_dashboard(self, manifest_path: Path) -> None:
         payload = _read_object(manifest_path, root=self.config.root)
         raw_directories = _manifest_run_directories(payload)
@@ -785,16 +815,8 @@ class GuidedOrchestrator:
             if not _inside(resolved, self.config.root.resolve()):
                 raise GuidedError("dashboard_failed", "Percorso run non confinato")
             runs.append(resolved)
-        try:
-            self.dashboard_builder(runs)
-            if payload.get("mode") == "multi_provider":
-                from .multi_provider import session_dashboard_command
-                command = session_dashboard_command(self.config, self.config_path, manifest_path)
-            else:
-                command = self._dashboard_command(runs)
-            self.dashboard_starter(command, cwd=self.config.root)
-        except (DashboardDataError, GuidedProcessError, OSError) as exc:
-            raise GuidedError("dashboard_failed", str(exc)) from exc
+        session = manifest_path if payload.get("mode") == "multi_provider" else None
+        self._start_dashboard(runs, session=session)
 
 
 def evaluate_preliminary(run_directory: Path, *, root: Path, expected_models: list[str], process_returncode: int) -> PhaseOutcome:

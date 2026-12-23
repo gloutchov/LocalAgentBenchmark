@@ -66,7 +66,7 @@ Il **Torneo** esegue `smoke` su tutti i selezionati, usa l'ordine della leaderbo
 
 `defaults.timeout_seconds` in `benchmark.json` limita **ogni task** (1.200 secondi, cioè 20 minuti, per default), non l'intero funnel. Il controllo Pi, il preflight thinking e il warmup hanno limiti separati; la GUI mostra il valore task prima della conferma. Su Windows, alla scadenza il runner chiude l'albero dei processi Pi/Node e limita anche la raccolta finale dell'output. Per un primo test più breve, selezionare un solo modello e impostare `defaults.timeout_seconds` prima di aprire la GUI, oppure usare `--timeout 300` da CLI. Non cambiare la configurazione durante un run.
 
-**Annulla** termina il gruppo di processi dopo conferma e conserva gli artefatti. Una sessione interrotta non è ripresa: risolvere il problema e crearne una nuova. **Riapri dashboard** riutilizza i run verificati dell’ultima sessione senza rieseguire i modelli, anche dopo il riavvio della GUI. La durata non è garantita. Procedura completa, comportamento per piattaforma e privacy: [QUICK-START_Guided.md](QUICK-START_Guided.md).
+**Annulla** termina il gruppo di processi dopo conferma e conserva gli artefatti. Una sessione interrotta non è ripresa: risolvere il problema e crearne una nuova. **Riapri dashboard** riutilizza i run verificati dell’ultima sessione senza rieseguire i modelli, anche dopo il riavvio della GUI. Se la sessione più recente manca o non si apre, compare la finestra di sistema. **Apri resoconto…** permette di scegliere un altro `guided-run.json` o un `report.json` nella cartella del progetto. La durata non è garantita. Procedura completa, comportamento per piattaforma e privacy: [QUICK-START_Guided.md](QUICK-START_Guided.md).
 
 ### Confronto rapido
 

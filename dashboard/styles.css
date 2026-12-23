@@ -1360,3 +1360,46 @@ noscript {
 .session-cases {
   overflow-wrap: anywhere;
 }
+
+.overall-profile + .overall-profile {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.overall-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  color: var(--muted);
+}
+
+.overall-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  margin-inline-end: 0.35rem;
+  background: var(--series-color);
+}
+
+.overall-instant { --series-color: var(--blue); }
+.overall-thinking { --series-color: var(--orange); }
+.overall-unknown { --series-color: var(--muted); }
+
+.overall-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.overall-chart { display: block; }
+.overall-detail { min-height: 2rem; overflow-wrap: anywhere; }
+.overall-bar-target { fill: transparent; }
+.overall-bar-fill { fill: var(--series-color); }
+.overall-bar:is(:hover, :focus) .overall-bar-fill {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.overall-bar:focus .overall-bar-target {
+  stroke: var(--line-strong);
+}

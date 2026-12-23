@@ -263,6 +263,93 @@
     container.replaceChildren(grid);
   }
 
+  function overallMode(mode) {
+    if (mode === "off") return "instant";
+    return mode === "unknown" ? "unknown" : "thinking";
+  }
+
+  function renderOverallProfile(profile, models) {
+    const section = element("section", "overall-profile");
+    const title = element("h3", "", profile);
+    title.id = `overall-title-${chartSequence += 1}`;
+    section.setAttribute("aria-labelledby", title.id);
+    const legend = element("div", "overall-legend");
+    const modes = new Set([...models.values()].flat().map((row) => overallMode(row.thinking_mode)));
+    modes.forEach((mode) => legend.append(element("span", `overall-${mode}`, t(`overall_${mode}`))));
+
+    const plotLeft = 52;
+    const plotTop = 16;
+    const plotHeight = 200;
+    const baseline = plotTop + plotHeight;
+    const groupWidths = [...models.values()].map((rows) => Math.max(164, rows.length * 38 + 28));
+    const width = plotLeft + groupWidths.reduce((sum, size) => sum + size, 0) + 10;
+    const chart = svgElement("svg", "overall-chart", { width, height: 282, "aria-labelledby": title.id });
+    for (let percent = 0; percent <= 100; percent += 25) {
+      const y = baseline - plotHeight * percent / 100;
+      chart.append(
+        svgElement("line", "efficiency-grid-line", { x1: plotLeft, x2: width - 10, y1: y, y2: y }),
+        svgElement("text", "efficiency-axis-tick", { x: plotLeft - 8, y: y + 4, "text-anchor": "end" }, `${percent}%`)
+      );
+    }
+
+    const detail = element("p", "efficiency-focus-detail overall-detail");
+    detail.setAttribute("aria-live", "polite");
+    let groupLeft = plotLeft;
+    [...models].forEach(([model, rows], index) => {
+      const groupWidth = groupWidths[index];
+      const center = groupLeft + groupWidth / 2;
+      const label = svgElement("text", "efficiency-axis-tick", { x: center, y: baseline + 21, "text-anchor": "middle" });
+      const chunks = model.match(/.{1,22}/gu) || [model];
+      chunks.slice(0, 3).forEach((chunk, line) => {
+        label.append(svgElement("tspan", "", { x: center, dy: line ? 15 : 0 }, line === 2 && chunks.length > 3 ? `${chunk}…` : chunk));
+      });
+      label.append(svgElement("title", "", {}, model));
+      chart.append(label);
+      rows.forEach((row, barIndex) => {
+        const mode = overallMode(row.thinking_mode);
+        const modeName = mode === "thinking" ? `${t("overall_thinking")} (${row.thinking_mode})` : t(`overall_${mode}`);
+        const x = center - rows.length * 19 + barIndex * 38 + 4;
+        const height = plotHeight * Math.min(100, Math.max(0, row.overall_score)) / 100;
+        const summary = `${model} · ${modeName} · ${t("overall")}: ${formatNumber(row.overall_score, 2)}% · ${t("quality")}: ${formatNumber(row.quality_score, 2)}% · ${row.run_id}`;
+        const bar = svgElement("g", `overall-bar overall-${mode}`, { tabindex: 0, role: "img", "aria-label": summary });
+        bar.append(
+          svgElement("title", "", {}, summary),
+          svgElement("rect", "overall-bar-target", { x, y: plotTop, width: 30, height: plotHeight }),
+          svgElement("rect", "overall-bar-fill", { x, y: baseline - height, width: 30, height })
+        );
+        const showDetail = () => { detail.textContent = summary; };
+        const clearDetail = () => { detail.textContent = ""; };
+        bar.addEventListener("mouseenter", showDetail);
+        bar.addEventListener("mouseleave", () => { if (document.activeElement !== bar) clearDetail(); });
+        bar.addEventListener("focus", showDetail);
+        bar.addEventListener("blur", clearDetail);
+        chart.append(bar);
+      });
+      groupLeft += groupWidth;
+    });
+    const scroller = element("div", "overall-scroll");
+    scroller.append(chart);
+    section.append(title, legend, scroller, detail);
+    return section;
+  }
+
+  function renderOverall(view) {
+    const container = document.getElementById("overall-chart");
+    const profiles = new Map();
+    view.leaderboard.forEach((row) => {
+      if (!Number.isFinite(row.overall_score)) return;
+      if (!profiles.has(row.profile)) profiles.set(row.profile, new Map());
+      const models = profiles.get(row.profile);
+      if (!models.has(row.model)) models.set(row.model, []);
+      models.get(row.model).push(row);
+    });
+    const charts = [...profiles].map(([profile, models]) => {
+      models.forEach((rows) => rows.sort((a, b) => a.thinking_mode.localeCompare(b.thinking_mode) || a.run_id.localeCompare(b.run_id)));
+      return renderOverallProfile(profile, models);
+    });
+    container.replaceChildren(...(charts.length ? charts : [emptyState("no_leaderboard")]));
+  }
+
   function efficiencyMetric(plot) {
     return plot.field === "median_duration_seconds"
       ? { title: "efficiency_duration", label: "duration", format: formatDuration }
@@ -647,6 +734,7 @@
     applyStaticTranslations,
     renderComparison,
     renderEfficiency,
+    renderOverall,
     renderFunnel,
     renderIntegrity,
     renderKpis,

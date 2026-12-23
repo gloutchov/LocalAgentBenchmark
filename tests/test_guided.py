@@ -661,6 +661,33 @@ class GuidedTests(unittest.TestCase):
                 orchestrator.reopen_dashboard(manifest)
             self.assertEqual("dashboard_failed", raised.exception.code)
 
+    def test_open_dashboard_artifact_reuses_single_run_and_rejects_external_report(self):
+        base = load_config(ROOT / "benchmark.json")
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory).resolve()
+            root = workspace / "project"
+            run = root / "results" / "old-run"
+            run.mkdir(parents=True)
+            report = run / "report.json"
+            report.write_text("{}", encoding="utf-8")
+            external = workspace / "report.json"
+            external.write_text("{}", encoding="utf-8")
+            built = []
+            started = []
+            orchestrator = GuidedOrchestrator(
+                replace(base, root=root),
+                root / "benchmark.json",
+                dashboard_builder=lambda selected: built.append(selected) or {},
+                dashboard_starter=lambda args, *, cwd: started.append(args),
+            )
+
+            orchestrator.open_dashboard_artifact(report)
+            self.assertEqual([[run]], built)
+            self.assertEqual(str(run), started[0][-1])
+            with self.assertRaises(GuidedError):
+                orchestrator.open_dashboard_artifact(external)
+            self.assertEqual(1, len(started))
+
     def test_reopen_dashboard_wraps_dataset_errors_for_the_gui(self):
         base = load_config(ROOT / "benchmark.json")
         with tempfile.TemporaryDirectory() as directory:

@@ -29,6 +29,30 @@ from localagent_bench.guided_ui import (
 
 
 class GuidedUiTests(unittest.TestCase):
+    def test_reopen_after_restart_and_picker_fallback(self):
+        window = GuidedWindow.__new__(GuidedWindow)
+        window.running = False
+        window.opening_dashboard = False
+        window.latest_manifest = None
+        window.config = Mock()
+        window.events = Mock()
+        window.orchestrator = Mock()
+        window._update_dashboard_buttons = Mock()
+        manifest = Path("results/guided-old/guided-run.json")
+
+        with (
+            patch("localagent_bench.guided_ui.find_latest_manifest", side_effect=[manifest, None]),
+            patch("localagent_bench.guided_ui.threading.Thread", side_effect=lambda *, target, daemon: SimpleNamespace(start=target)),
+        ):
+            window.reopen()
+            window.orchestrator.open_dashboard_artifact.assert_called_once_with(manifest)
+            window.events.put.assert_called_once_with({"type": "dashboard_opened"})
+
+            window.opening_dashboard = False
+            window.events.reset_mock()
+            window.reopen()
+            window.events.put.assert_called_once_with({"type": "choose_dashboard_artifact"})
+
     def test_guided_main_reports_missing_config_before_opening_tk(self):
         fake_tk = SimpleNamespace(Tk=Mock(), messagebox=Mock())
         stderr = StringIO()

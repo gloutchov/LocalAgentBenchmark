@@ -104,6 +104,8 @@ TEXT = {
         "start": "Avvia percorso",
         "cancel": "Annulla",
         "reopen": "Riapri dashboard",
+        "open_report": "Apri resoconto…",
+        "choose_report": "Scegli guided-run.json o report.json",
         "status": "Stato e avanzamento",
         "detecting": "Controllo prerequisiti e rilevamento modelli…",
         "ready": "Pronto. Controlla modelli e impostazioni, poi avvia.",
@@ -196,6 +198,8 @@ TEXT = {
         "start": "Start quick path",
         "cancel": "Cancel",
         "reopen": "Reopen dashboard",
+        "open_report": "Open report…",
+        "choose_report": "Choose guided-run.json or report.json",
         "status": "Status and progress",
         "detecting": "Checking prerequisites and detecting models…",
         "ready": "Ready. Review models and settings, then start.",
@@ -486,7 +490,8 @@ class GuidedWindow:
         self.running = False
         self.detecting = False
         self.close_requested = False
-        self.latest_manifest = find_latest_manifest(self.config)
+        self.latest_manifest: Path | None = None
+        self.opening_dashboard = False
         self.sort_column = "name"
         self.sort_descending = False
         preferences = load_preferences(
@@ -652,6 +657,8 @@ class GuidedWindow:
         self.cancel_button.pack(side="left", padx=8)
         self.reopen_button = ttk.Button(actions, command=self.reopen)
         self.reopen_button.pack(side="right")
+        self.open_report_button = ttk.Button(actions, command=self.open_report)
+        self.open_report_button.pack(side="right", padx=(0, 8))
 
     def _apply_preferences(self, *, save: bool = True) -> None:
         ttk = self.ttk
@@ -791,11 +798,10 @@ class GuidedWindow:
         self.start_button.configure(text=self.text("resume_model" if self.waiting_for_model else "start"))
         self.cancel_button.configure(text=self.text("cancel"))
         self.reopen_button.configure(text=self.text("reopen"))
+        self.open_report_button.configure(text=self.text("open_report"))
         if not self.running and self.discoveries:
             self._render_ready_status()
-        self.reopen_button.configure(
-            state="normal" if self.latest_manifest and not self.running else "disabled"
-        )
+        self._update_dashboard_buttons()
         if save:
             save_preferences(
                 self.orchestrator.guided.preferences_file,
@@ -821,9 +827,7 @@ class GuidedWindow:
         self.thinking_toggle.configure(state=normal)
         self.sandbox_toggle.configure(state=normal)
         self.cancel_button.configure(state="normal" if busy or self.detecting else "disabled")
-        self.reopen_button.configure(
-            state="normal" if self.latest_manifest and not busy else "disabled"
-        )
+        self._update_dashboard_buttons()
 
     def refresh(self) -> None:
         if self.running or self.detecting:
@@ -1108,25 +1112,50 @@ class GuidedWindow:
                 self.run_orchestrator.cancel()
             self.cancel_button.configure(state="disabled")
 
-    def reopen(self) -> None:
-        if not self.latest_manifest or self.running:
+    def _update_dashboard_buttons(self) -> None:
+        state = "disabled" if self.running or self.opening_dashboard else "normal"
+        self.reopen_button.configure(state=state)
+        self.open_report_button.configure(state=state)
+
+    def open_report(self) -> None:
+        from tkinter import filedialog
+
+        if self.running or self.opening_dashboard:
             return
-        self.reopen_button.configure(state="disabled")
+        results = self.config.dashboard.results_directory
+        selected = filedialog.askopenfilename(
+            parent=self.root,
+            title=self.text("choose_report"),
+            initialdir=results if results.is_dir() else self.config.root,
+            filetypes=[("JSON", "*.json")],
+        )
+        if selected:
+            self.reopen(Path(selected))
+
+    def reopen(self, selected: Path | None = None) -> None:
+        if self.running or self.opening_dashboard:
+            return
+        self.opening_dashboard = True
+        self._update_dashboard_buttons()
+        latest = self.latest_manifest
 
         def work() -> None:
             try:
-                self.orchestrator.reopen_dashboard(self.latest_manifest)
-            except GuidedError as exc:
-                self.events.put({"type": "error", "code": exc.code, "message": str(exc), "reopen": True})
+                artifact = selected or latest or find_latest_manifest(self.config)
+                if artifact is None:
+                    self.events.put({"type": "choose_dashboard_artifact"})
+                    return
+                self.orchestrator.open_dashboard_artifact(artifact)
             except Exception as exc:
-                self.events.put(
-                    {
-                        "type": "error",
-                        "code": "dashboard_failed",
-                        "message": str(exc),
-                        "reopen": True,
-                    }
-                )
+                if selected is None and isinstance(exc, GuidedError):
+                    self.events.put({"type": "choose_dashboard_artifact"})
+                    return
+                self.events.put({
+                    "type": "error",
+                    "code": exc.code if isinstance(exc, GuidedError) else "dashboard_failed",
+                    "message": str(exc),
+                    "reopen": True,
+                })
             else:
                 self.events.put({"type": "dashboard_opened"})
 
@@ -1225,8 +1254,10 @@ class GuidedWindow:
         elif kind == "error":
             from tkinter import messagebox
 
-            self.detecting = False
-
+            if event.get("reopen"):
+                self.opening_dashboard = False
+            else:
+                self.detecting = False
             code = str(event.get("code", "unexpected"))
             message = str(event.get("message", ""))
             payload = event.get("payload")
@@ -1240,9 +1271,9 @@ class GuidedWindow:
                 messagebox.showerror(self.text("title"), self.status_var.get(), parent=self.root)
             if not event.get("reopen"):
                 self._set_busy(False)
-            if self.run_orchestrator is not None:
-                self.latest_manifest = self.run_orchestrator.manifest_path or self.latest_manifest
-                self.run_orchestrator = None
+                if self.run_orchestrator is not None:
+                    self.latest_manifest = self.run_orchestrator.manifest_path or self.latest_manifest
+                    self.run_orchestrator = None
             self._apply_preferences(save=False)
         elif kind == "run_done":
             self.run_orchestrator = None
@@ -1254,7 +1285,12 @@ class GuidedWindow:
             self._set_busy(False)
             self._apply_preferences(save=False)
             self._show_summary(self.latest_manifest)
+        elif kind == "choose_dashboard_artifact":
+            self.opening_dashboard = False
+            self._update_dashboard_buttons()
+            self.open_report()
         elif kind == "dashboard_opened":
+            self.opening_dashboard = False
             self.status_var.set(self.text("dashboard_opened"))
             self._apply_preferences(save=False)
 

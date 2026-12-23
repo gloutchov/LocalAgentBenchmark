@@ -141,6 +141,10 @@ Al completamento viene validato in memoria il dataset ridotto dei tre run e vien
 
 After completion the reduced three-run dataset is validated in memory and the official loopback dashboard is launched. If the funnel stops, **Reopen dashboard** can reuse one to four available runs and show partial results without presenting them as a completed funnel. It also works after restarting the GUI and never reruns models.
 
+Dopo un riavvio, **Riapri dashboard** cerca la sessione guidata più recente con risultati nella cartella configurata. Se la sessione manca o non è apribile, si apre la finestra di sistema. Usa **Apri resoconto…** per scegliere direttamente un `guided-run.json` precedente o il `report.json` di un singolo run. Seleziona un file nella cartella del progetto. Entrambi i pulsanti funzionano senza avviare un test.
+
+After a restart, **Reopen dashboard** looks for the latest guided session with results in the configured directory. If the session is missing or cannot be opened, the system file picker opens. Use **Open report…** to select an earlier `guided-run.json` or a single run’s `report.json`. Select a file inside the project directory. Both buttons work without starting a benchmark.
+
 ## Configurazione / Configuration
 
 Il percorso usa `benchmark.json` come fonte unica. La sezione dedicata è:
