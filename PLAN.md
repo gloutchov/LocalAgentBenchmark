@@ -1,10 +1,21 @@
 # Piano di sviluppo / Development Plan
 
-Versione corrente / Current version: **0.20.1**.
+Versione corrente / Current version: **0.21.0**.
 
 ## Piano esecutivo corrente / Current execution plan
 
 **C18** è integrata e verificata. Il checkpoint remoto e la release sorgente `v0.17.0` sono pubblicati.
+
+### C22 – Storico benchmark e confronti multiprovider / Benchmark history and multi-provider comparisons
+
+- **Stato / Status** — Completata. Il progettista ha provato e approvato il commit `e815b5e2357fa6eea7ef81271b21117b1756db11` e autorizzato pubblicazione e chiusura. La milestone include la patch provata su `d4f8aef`, con il grafico Punteggio complessivo e la riapertura di sessione o resoconto. / Completed. The owner tested and approved `e815b5e2357fa6eea7ef81271b21117b1756db11` and authorized publication and closeout. The milestone includes the patch tested at `d4f8aef`, with the Overall score chart and reopening of a session or report.
+- **Branch e versione / Branch and version** — `milestone/22-dashboard-storico`, `+0.1.0` → `0.21.0`, checkpoint `milestone/C22`, release sorgente / source release `v0.21.0`.
+- **Obiettivo** — Aprire l’ultima sessione o i risultati locali di più giornate. Mostrare insieme i provider di una fase compatibile in Classifica, Confronto dei fattori, Mappe di efficienza e Preliminary. Evidenziare la frontiera di Pareto e la provenienza delle misure.
+- **Accettazione** — Verificare che lo storico confini gli input alla directory configurata e conservi date, sessioni e run distinti. Ricalcolare i fattori con la formula ufficiale e un riferimento comune solo per provider della stessa fase verificata. Distinguere gli esiti positivi, le task fallite e i controlli d’integrità. Verificare ordinamento, simboli modello, Pareto, assenza di richieste remote e uso da tastiera.
+- **Goal** — Open the latest session or local results from multiple days. Show providers from a compatible phase together in rankings, factor comparisons, efficiency maps and Preliminary. Display the Pareto frontier and measurement provenance.
+- **Acceptance** — Confine history inputs to the configured results directory and preserve dates, sessions and distinct runs. Recompute factors with the official formula and a common baseline only for providers from the same verified phase. Distinguish successes, failed tasks and integrity outcomes. Check ordering, model markers, Pareto, keyboard access and loopback-only requests.
+- **Test e documenti / Tests and docs** — Suite Python e Node, CLI e GUI con dati sintetici, browser in IT/EN con temi e viewport diversi. Aggiornare README, manuali bilingui, guide Dashboard, Percorso Rapido e Preliminary, modello di sicurezza, mappa e piano. / Python and Node suites, CLI and GUI with synthetic data, browser checks in both languages and multiple themes and viewports. Update the bilingual docs, security model, repository map and plan.
+- **Verifiche / Verification** — Suite unittest con Node 24 (295 test, 290 superati e 5 skip), 20 test Node inclusi, compilazione Python e sei casi validi. Chrome con dati sintetici a 1440×900 e 390×844, IT/EN, chiaro/scuro, punti raggiungibili con Tab, esiti separati e zero richieste remote. Controlli Tkinter a 760×720 e 900×720 sui pulsanti delle tre aperture. Lettura locale dei 13 run del checkout, senza errori sulle fonti. Le verifiche native Windows e Linux rimangono da eseguire. / unittest with Node 24 (295 tests, 290 passed and 5 skips), including 20 Node tests, Python compilation and six valid cases. Chrome with synthetic data at 1440×900 and 390×844 in IT/EN and light/dark, keyboard-focusable points, separate outcomes and zero remote requests. Tkinter button layout at 760×720 and 900×720. The history loader read the checkout's 13 local runs with zero source errors. Native Windows and Linux checks remain open.
 
 ### C19 – Strata come provider locale / Strata local provider
 

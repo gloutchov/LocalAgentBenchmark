@@ -223,29 +223,8 @@ def _integrity_summary(
     return summary, disqualified
 
 
-def build_report(run_dir: Path) -> dict[str, Any]:
-    results = _load_results(run_dir)
-    manifest = _load_manifest(run_dir)
-    integrity, disqualified_models = _integrity_summary(manifest, results)
-    if manifest.get("profile") == "preliminary":
-        from .preliminary_report import summarize
-        disqualified_models.update(manifest.get("preliminary", {}).get("disqualified_models", []))
-        if manifest.get("integrity", {}).get("aborted"):
-            disqualified_models.update(manifest.get("models", []))
-            integrity["status"] = manifest["integrity"]["status"]
-        integrity["disqualified_models"] = sorted(disqualified_models)
-        report = {"schema_version": 4, "run": {"profile": "preliminary",
-                "sandbox": manifest.get("sandbox", {}), "environment": manifest.get("environment", {}),
-                "thinking_control": manifest.get("thinking_control", {})},
-                "integrity": integrity, "leaderboard": [], "results": [],
-                "preliminary": [] if "questionnaire" in manifest else summarize(manifest, disqualified_models)}
-        if "questionnaire" in manifest:
-            from .questionnaire_report import summarize as questionnaire_summary
-            report["questionnaire"] = questionnaire_summary(manifest, disqualified_models)
-        return report
-    rankable_results = [
-        item for item in results if str(item.get("model", "unknown")) not in disqualified_models
-    ]
+def rank_results(rankable_results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Score rankable tasks against one shared per-case, per-repetition reference."""
     grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for result in rankable_results:
         grouped[str(result.get("model", "unknown"))].append(result)
@@ -337,6 +316,34 @@ def build_report(run_dir: Path) -> dict[str, Any]:
             }
         )
     leaderboard.sort(key=lambda row: (-row["overall_score"], -row["quality_score"], row["median_duration_seconds"]))
+
+    return leaderboard
+
+
+def build_report(run_dir: Path) -> dict[str, Any]:
+    results = _load_results(run_dir)
+    manifest = _load_manifest(run_dir)
+    integrity, disqualified_models = _integrity_summary(manifest, results)
+    if manifest.get("profile") == "preliminary":
+        from .preliminary_report import summarize
+        disqualified_models.update(manifest.get("preliminary", {}).get("disqualified_models", []))
+        if manifest.get("integrity", {}).get("aborted"):
+            disqualified_models.update(manifest.get("models", []))
+            integrity["status"] = manifest["integrity"]["status"]
+        integrity["disqualified_models"] = sorted(disqualified_models)
+        report = {"schema_version": 4, "run": {"profile": "preliminary",
+                "sandbox": manifest.get("sandbox", {}), "environment": manifest.get("environment", {}),
+                "thinking_control": manifest.get("thinking_control", {})},
+                "integrity": integrity, "leaderboard": [], "results": [],
+                "preliminary": [] if "questionnaire" in manifest else summarize(manifest, disqualified_models)}
+        if "questionnaire" in manifest:
+            from .questionnaire_report import summarize as questionnaire_summary
+            report["questionnaire"] = questionnaire_summary(manifest, disqualified_models)
+        return report
+    rankable_results = [
+        item for item in results if str(item.get("model", "unknown")) not in disqualified_models
+    ]
+    leaderboard = rank_results(rankable_results)
 
     recorded_thinking = manifest.get("thinking_control")
     if not isinstance(recorded_thinking, dict):

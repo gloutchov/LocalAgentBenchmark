@@ -7,6 +7,7 @@ from typing import Any
 
 from .case_sdk import safe_case_id
 from .dashboard_app import DashboardAppError, resolve_run_directories
+from .dashboard_cohorts import build_session_cohorts
 from .dashboard_data import PROVIDERS, PUBLIC_CASE_ID, SESSION_ID, _number, build_dashboard_data
 from .guided import MANIFEST_NAME, GuidedError, _read_object
 from .colibri_protocol import valid_model_id
@@ -77,6 +78,9 @@ def load_session_dashboard(path: Path, *, root: Path, results: Path) -> tuple[di
         public["preliminary"] = preliminary
         if any(run.get("questionnaire") for run in dataset["runs"]):
             public["questionnaire"] = True
+    cohorts = build_session_cohorts({run.name: run for run in runs}, dataset)
+    if cohorts:
+        public["cohorts"] = cohorts
     return dataset, public
 
 

@@ -1,6 +1,6 @@
 # Mappa repository / Repository Map
 
-Versione / Version **0.20.1**. `src/localagent_bench/questionnaire.py` valida, congela e valuta i questionari. `questionnaire_report.py` produce il riepilogo. `questions/` contiene file locali ignorati da Git. `benchmark-context/questionnaire/` e `questionnaire-private/` sotto i risultati contengono rispettivamente fonte congelata e risposte con rubrica. La dashboard schema 6 espone solo misure e conteggi.
+Versione / Version **0.21.0**. `src/localagent_bench/questionnaire.py` valida, congela e valuta i questionari. `questionnaire_report.py` produce il riepilogo. `questions/` contiene file locali ignorati da Git. `benchmark-context/questionnaire/` e `questionnaire-private/` sotto i risultati contengono rispettivamente fonte congelata e risposte con rubrica. La dashboard schema 6 espone solo misure e conteggi.
 
 `src/localagent_bench/questionnaire.py` validates, freezes, and grades questionnaires. `questionnaire_report.py` builds the summary. Git ignores the local files under `questions/`. Within results, `benchmark-context/questionnaire/` stores the frozen source and `questionnaire-private/` stores answers and the rubric. Dashboard schema 6 exposes only measurements and counts.
 
@@ -71,11 +71,13 @@ Versione / Version **0.20.1**. `src/localagent_bench/questionnaire.py` valida, c
 │   ├── guided.py                   # stato funnel, validazione, manifesto e promozioni
 │   ├── multi_provider.py       # coda di sessione, modello residente, promozione e manifesto
 │   ├── session_inputs.py       # snapshot condiviso e verifica delle sorgenti
-│   ├── session_dashboard.py    # casi ed esiti pubblici da manifesto esplicito
+│   ├── session_dashboard.py    # casi, esiti e coorti da manifesto esplicito
 │   ├── guided_process.py           # processi senza shell, cancellazione e dashboard child
 │   ├── guided_case_picker.py       # checkbox, preset e selezione da tastiera
 │   ├── guided_ui.py                # GUI bilingue, temi accessibili, avanzamento task e riapertura dashboard
 │   ├── dashboard_data.py           # whitelist, esclusioni sintetiche, coorti e funnel smoke/standard/full
+│   ├── dashboard_history.py        # risultati diretti e sessioni archiviate confinate
+│   ├── dashboard_cohorts.py        # compatibilità e riferimento comune per fase multiprovider
 │   ├── dashboard_app.py            # discovery run, snapshot e server statico loopback in memoria
 │   └── report.py                   # aggregazione, metriche, disqualifiche e Markdown
 ├── cases/

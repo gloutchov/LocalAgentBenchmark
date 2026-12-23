@@ -1,6 +1,6 @@
 # Manuale utente – LocalAgent Benchmark
 
-Versione **0.20.1**. Il percorso rapido e il comando `session` accodano modelli di provider diversi. Vedere la [configurazione di Colibrì](QUICK-START_LocalProviders.md#colibrì) e la [guida al confronto con Unsloth](QUICK-START_Colibri-Unsloth.md).
+Versione **0.21.0**. Il percorso rapido e il comando `session` accodano modelli di provider diversi. Vedere la [configurazione di Colibrì](QUICK-START_LocalProviders.md#colibrì) e la [guida al confronto con Unsloth](QUICK-START_Colibri-Unsloth.md).
 
 ## 1. Scopo
 
@@ -66,7 +66,7 @@ Il **Torneo** esegue `smoke` su tutti i selezionati, usa l'ordine della leaderbo
 
 `defaults.timeout_seconds` in `benchmark.json` limita **ogni task** (1.200 secondi, cioè 20 minuti, per default), non l'intero funnel. Il controllo Pi, il preflight thinking e il warmup hanno limiti separati; la GUI mostra il valore task prima della conferma. Su Windows, alla scadenza il runner chiude l'albero dei processi Pi/Node e limita anche la raccolta finale dell'output. Per un primo test più breve, selezionare un solo modello e impostare `defaults.timeout_seconds` prima di aprire la GUI, oppure usare `--timeout 300` da CLI. Non cambiare la configurazione durante un run.
 
-**Annulla** termina il gruppo di processi dopo conferma e conserva gli artefatti. Una sessione interrotta non è ripresa: risolvere il problema e crearne una nuova. **Riapri dashboard** riutilizza i run verificati dell’ultima sessione senza rieseguire i modelli, anche dopo il riavvio della GUI. La durata non è garantita. Procedura completa, comportamento per piattaforma e privacy: [QUICK-START_Guided.md](QUICK-START_Guided.md).
+**Annulla** termina il gruppo di processi dopo conferma e conserva gli artefatti. Una sessione interrotta non è ripresa: risolvere il problema e crearne una nuova. **Ultima sessione** riutilizza i run verificati dell’ultima sessione senza rieseguire i modelli, anche dopo il riavvio della GUI. Se la sessione più recente manca o non si apre, compare la finestra di sistema. **Apri resoconto…** permette di scegliere un altro `guided-run.json` o un `report.json` nella cartella del progetto. La durata non è garantita. Procedura completa, comportamento per piattaforma e privacy: [QUICK-START_Guided.md](QUICK-START_Guided.md).
 
 ### Confronto rapido
 
@@ -174,7 +174,11 @@ python3 dashboard.py
 
 Il comando aggrega i run validi soltanto in memoria, avvia un server su `127.0.0.1` con una porta libera, apre il browser e stampa l'URL. Non serve file raw e non modifica i risultati. Terminare con `Ctrl+C`. Se non esistono run compatibili, serve in memoria la fixture dashboard revisionata.
 
-La sezione **Mappa di efficienza** mostra, separatamente per ogni run e modalità thinking, il rapporto tra `quality_score` e durata mediana e tra `quality_score` e token mediani di output. Gli assi orizzontali sono logaritmici: spostarsi verso sinistra significa consumare meno tempo o token, mentre salire significa ottenere qualità maggiore. I numeri nei punti corrispondono alla legenda sottostante; punto pieno, punto ciano e punto vuoto indicano rispettivamente completamento 100%, parziale e nessuna task sopra soglia. Passare sul punto o raggiungerlo con `Tab` mostra i valori completi. Non confrontare visivamente coorti diverse come se fossero un unico esperimento.
+Usa **Ultima sessione** nel Percorso Rapido per aprire i dati dell’ultima sessione guidata. **Storico benchmark** raccoglie run locali e sessioni archiviate della directory risultati configurata, anche da giornate diverse. Il comando equivalente è `python3 dashboard.py --history`. **Apri resoconto…** seleziona un singolo run o una sessione precedente.
+
+Le **Mappe di efficienza** usano qualità, durata mediana e token mediani. Gli assi orizzontali sono logaritmici. Il modello mantiene il suo simbolo e il dettaglio del punto identifica il provider. La frontiera di Pareto unisce i punti per cui nessun altro modello mostra qualità almeno uguale e costo al massimo uguale con un vantaggio in almeno una misura. I punti sono consultabili con `Tab`.
+
+Classifica e Confronto dei fattori mostrano insieme i provider di una fase verificata con un riferimento comune. Ogni fase resta identificabile per sessione e modalità thinking. La vista Sessione multiprovider distingue gli esiti positivi dagli altri e separa una task fallita dall’integrità non verificata. Dettaglio task ordina per profilo, per esito dal migliore al peggiore e a parità di esito per punteggio.
 
 È possibile scegliere sorgenti e comportamento in modo esplicito:
 
@@ -292,7 +296,7 @@ All'avvio `AGENTS.md`, `.gitignore`, manifesti, prompt, fixture, grader e rubric
 - Provider locale non raggiungibile: avviare il server configurato in `benchmark.json` e verificare `benchmark.py doctor`.
 - GUI guidata senza modelli o prerequisiti: usare **Rileva di nuovo** dopo aver avviato il provider/installato Pi; gli input protetti sporchi devono essere revisionati e committati, non aggirati.
 - percorso guidato interrotto: consultare `results/guided-*/guided-run.json` e i run già creati; nessun risultato parziale viene promosso e nessun run precedente viene cancellato.
-- dashboard guidata non avviabile: usare **Riapri dashboard** dopo aver risolto il problema locale; da uno a quattro run disponibili vengono riutilizzati senza rieseguire i modelli.
+- dashboard guidata non avviabile: usare **Ultima sessione** dopo aver risolto il problema locale; da uno a quattro run disponibili vengono riutilizzati senza rieseguire i modelli.
 - `pi: comando non trovato`: installare Pi o modificare `pi.command` con il percorso corretto.
 - `Modelli non installati`: usare il nome esatto restituito da `doctor` e installare/importare il modello nel provider configurato.
 - `timeout`: aumentare `--timeout` o `defaults.timeout_seconds` per la GUI; controllare anche memoria e log `stderr.log`. Il limite riguarda ciascuna task e non include preflight e warmup.

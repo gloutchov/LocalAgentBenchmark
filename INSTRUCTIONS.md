@@ -1,6 +1,6 @@
 # User Manual – LocalAgent Benchmark
 
-Version **0.20.1**. The quick path and `session` command queue models from different providers. See the [Colibrì setup](QUICK-START_LocalProviders.md#colibrì) and the [guide to comparing models with Unsloth](QUICK-START_Colibri-Unsloth.md).
+Version **0.21.0**. The quick path and `session` command queue models from different providers. See the [Colibrì setup](QUICK-START_LocalProviders.md#colibrì) and the [guide to comparing models with Unsloth](QUICK-START_Colibri-Unsloth.md).
 
 ## 1. Purpose
 
@@ -66,7 +66,7 @@ In **Custom selection**, open **Tests**, read the descriptions, and choose **Use
 
 `defaults.timeout_seconds` in `benchmark.json` limits **each task** (1,200 seconds, or 20 minutes, by default), not the complete funnel. The Pi contract, thinking preflight, and warmup have separate limits; the GUI shows the task limit before confirmation. On Windows, expiry stops the Pi/Node process tree and also bounds final output collection. For a shorter first test, select one model and set `defaults.timeout_seconds` before opening the GUI, or use `--timeout 300` from the CLI. Do not change configuration during a run.
 
-**Cancel** asks for confirmation, terminates the process tree, and retains diagnostic artifacts. Interrupted sessions are not resumed; fix the issue and create a new session. **Reopen dashboard** reuses verified runs from the latest session without rerunning models, including after restarting the GUI. Duration is not guaranteed. See [QUICK-START_Guided.md](QUICK-START_Guided.md) for platform behavior, configuration, troubleshooting, and privacy.
+**Cancel** asks for confirmation, terminates the process tree, and retains diagnostic artifacts. Interrupted sessions are not resumed; fix the issue and create a new session. **Latest session** reuses verified runs from the latest session without rerunning models, including after restarting the GUI. If the latest session is missing or cannot be opened, the system file picker appears. **Open report…** lets you select another `guided-run.json` or a `report.json` within the project. Duration is not guaranteed. See [QUICK-START_Guided.md](QUICK-START_Guided.md) for platform behavior, configuration, troubleshooting, and privacy.
 
 - `smoke` checks Pi/provider integration and basic tool calling.
 - `standard` covers a targeted patch, security hardening, validated configuration/i18n, and the exact multi-constraint `thinking_challenge` case.
@@ -164,7 +164,11 @@ python3 dashboard.py
 
 The command aggregates valid runs in memory, starts a server on `127.0.0.1` using an available port, opens the browser, and prints the URL. It never serves raw result files or modifies source runs. Stop it with `Ctrl+C`. If no compatible run exists, it serves the reviewed dashboard fixture in memory.
 
-The **Efficiency map** shows, separately for every run and thinking mode, `quality_score` against median duration and against median output tokens. Horizontal axes are logarithmic: moving left means using less time or fewer tokens, while moving up means higher quality. Point numbers map to the legend below; filled, cyan, and hollow points respectively indicate 100%, partial, and zero completion. Hover over a point or reach it with `Tab` to read the complete values. Do not interpret separate cohorts as one combined experiment.
+Use **Latest session** in the guided launcher to open the latest guided data. **Benchmark history** collects local runs and archived sessions from multiple days inside the configured results directory. The equivalent command is `python3 dashboard.py --history`. **Open report…** selects one previous run or session.
+
+The **Efficiency maps** use quality, median duration and median tokens. Horizontal axes are logarithmic. Each model retains its marker across providers and its point identifies the provider. The Pareto frontier connects points for which no other observation reaches at least the same quality at no greater cost while improving one measure. Use `Tab` to inspect points.
+
+Rankings and factor comparisons use a common reference for providers from a verified phase. Each phase keeps its session and thinking mode. The multi-provider view separates successful outcomes from other outcomes, with distinct labels for failures and unverified integrity. Task details are ordered by profile and outcome, with higher scores first within each outcome.
 
 Select sources and launcher behavior explicitly when needed:
 
@@ -267,7 +271,7 @@ Use the same configuration, profile, thinking mode, repetitions, seed, hardware,
 - Local provider unreachable: start the server configured in `benchmark.json` and check `benchmark.py doctor`.
 - Guided GUI has no models or prerequisites: start the configured provider or install Pi, then choose **Detect again**; review and commit dirty protected inputs rather than bypassing the preflight.
 - Guided path stopped: inspect `results/guided-*/guided-run.json` and existing stage runs; partial data is never promoted and earlier runs are never deleted.
-- Guided dashboard failed to start: resolve the local issue and use **Reopen dashboard**; completed run data is not regenerated.
+- Guided dashboard failed to start: resolve the local issue and use **Latest session**; completed run data is not regenerated.
 - `pi: command not found`: install Pi or update `pi.command`.
 - Missing model: use the exact name shown by `doctor`.
 - Timeout: increase `--timeout` or `defaults.timeout_seconds` for the GUI, and inspect `stderr.log`. The limit applies to each task and excludes preflight and warmup.

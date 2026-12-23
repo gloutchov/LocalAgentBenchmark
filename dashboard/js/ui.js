@@ -85,11 +85,13 @@
   }
 
   function renderSource(meta, view) {
-    const source = meta && ["snapshot", "local", "import"].includes(meta.source) ? meta.source : "snapshot";
+    const source = meta && ["snapshot", "local", "import", "history"].includes(meta.source) ? meta.source : "snapshot";
     document.getElementById("source-value").textContent = t(`source_${source}`);
     const dates = view.runs.map((run) => run.finished_at).filter(Boolean).sort();
     const latest = dates.length ? formatDate(dates[dates.length - 1]) : t("unknown");
-    document.getElementById("source-meta").textContent = `${t("updated")}: ${latest} · ${t("source_privacy")}`;
+    const dateRange = source === "history" && dates.length > 1
+      ? t("history_period", { first: formatDate(dates[0]), last: latest }) : `${t("updated")}: ${latest}`;
+    document.getElementById("source-meta").textContent = `${dateRange} · ${t("source_privacy")}`;
   }
 
   function renderKpis(view) {
@@ -166,25 +168,35 @@
     return { wrapper, body };
   }
 
+  function comparisonHeading(profile, mode, source) {
+    const heading = element("div", "cohort-heading");
+    heading.append(
+      element("h3", "", `${profile} · ${t("thinking_control")}: ${mode}`),
+      element("span", "run-id", source)
+    );
+    return heading;
+  }
+
+  function resultLabel(cell, row, name = "strong") {
+    cell.append(element(name, "model-name", row.model));
+    if (row.comparison_session || row.run_date) {
+      cell.append(element("span", "result-origin", [row.run_date && formatDate(row.run_date),
+        row.comparison_session && row.run_id].filter(Boolean).join(" · ")));
+    }
+  }
+
   function renderLeaderboard(view) {
     const container = document.getElementById("leaderboard");
-    if (!view.leaderboard.length) {
+    if (!view.comparisonRows.length) {
       container.replaceChildren(emptyState("no_leaderboard"));
       return;
     }
-    const groups = new Map();
-    view.leaderboard.forEach((item) => {
-      if (!groups.has(item.run_id)) groups.set(item.run_id, []);
-      groups.get(item.run_id).push(item);
-    });
+    const groups = Core.groupRows(view.comparisonRows);
     const grid = element("div", "cohort-grid");
     groups.forEach((items, runId) => {
       const cohort = element("section", "cohort-section");
-      const heading = element("div", "cohort-heading");
-      heading.append(
-        element("h3", "", `${items[0].profile} · ${t("thinking_control")}: ${items[0].thinking_mode}`),
-        element("span", "run-id", runId)
-      );
+      const first = items[0];
+      const heading = comparisonHeading(first.profile, first.thinking_mode, first.comparison_session || runId);
       const { wrapper, body } = tableShell(["rank", "model", "overall", "quality", "completion", "duration"]);
       items.forEach((item) => {
         const row = document.createElement("tr");
@@ -192,7 +204,7 @@
         position.textContent = String(item.rank);
         position.className = "rank-cell";
         const model = document.createElement("td");
-        model.append(element("strong", "model-name", item.model));
+        resultLabel(model, item);
         const overall = document.createElement("td");
         overall.append(scoreCell(item.overall_score));
         const quality = document.createElement("td");
@@ -204,7 +216,9 @@
         row.append(position, model, overall, quality, completion, duration);
         body.append(row);
       });
-      cohort.append(heading, wrapper);
+      cohort.append(heading);
+      if (first.comparison_session) cohort.append(element("p", "section-note", t("shared_scoring")));
+      cohort.append(wrapper);
       grid.append(cohort);
     });
     container.replaceChildren(grid);
@@ -212,7 +226,7 @@
 
   function renderComparison(view) {
     const container = document.getElementById("comparison");
-    if (!view.leaderboard.length) {
+    if (!view.comparisonRows.length) {
       container.replaceChildren(emptyState("no_leaderboard"));
       return;
     }
@@ -222,27 +236,19 @@
       ["speed", "speed_score", "bar-orange"],
       ["token_efficiency", "token_efficiency_score", "bar-cyan"],
     ];
-    const groups = new Map();
-    view.leaderboard.forEach((row) => {
-      if (!groups.has(row.run_id)) groups.set(row.run_id, []);
-      groups.get(row.run_id).push(row);
-    });
+    const groups = Core.groupRows(view.comparisonRows);
     const grid = element("div", "cohort-grid");
     groups.forEach((groupRows, runId) => {
       const cohort = element("section", "cohort-section");
-      const cohortHeading = element("div", "cohort-heading");
-      cohortHeading.append(
-        element("h3", "", `${groupRows[0].profile} · ${t("thinking_control")}: ${groupRows[0].thinking_mode}`),
-        element("span", "run-id", runId)
-      );
+      const first = groupRows[0];
+      const cohortHeading = comparisonHeading(first.profile, first.thinking_mode, first.comparison_session || runId);
       const list = element("div", "comparison-list");
       [...groupRows]
         .sort((left, right) => (right.overall_score ?? -1) - (left.overall_score ?? -1))
-        .slice(0, 6)
         .forEach((row) => {
           const card = element("article", "comparison-row");
           const heading = element("div", "comparison-model");
-          heading.append(element("strong", "model-name", row.model));
+          resultLabel(heading, row);
           card.append(heading);
           metrics.forEach(([label, key, color]) => {
             const metric = element("div", "metric-row");
@@ -257,10 +263,99 @@
           });
           list.append(card);
         });
-      cohort.append(cohortHeading, list);
+      cohort.append(cohortHeading);
+      if (first.comparison_session) cohort.append(element("p", "section-note", t("shared_scoring")));
+      cohort.append(list);
       grid.append(cohort);
     });
     container.replaceChildren(grid);
+  }
+
+  function overallMode(mode) {
+    if (mode === "off") return "instant";
+    return mode === "unknown" ? "unknown" : "thinking";
+  }
+
+  function renderOverallProfile(profile, models) {
+    const section = element("section", "overall-profile");
+    const title = element("h3", "", profile);
+    title.id = `overall-title-${chartSequence += 1}`;
+    section.setAttribute("aria-labelledby", title.id);
+    const legend = element("div", "overall-legend");
+    const modes = new Set([...models.values()].flat().map((row) => overallMode(row.thinking_mode)));
+    modes.forEach((mode) => legend.append(element("span", `overall-${mode}`, t(`overall_${mode}`))));
+
+    const plotLeft = 52;
+    const plotTop = 16;
+    const plotHeight = 200;
+    const baseline = plotTop + plotHeight;
+    const groupWidths = [...models.values()].map((rows) => Math.max(164, rows.length * 38 + 28));
+    const width = plotLeft + groupWidths.reduce((sum, size) => sum + size, 0) + 10;
+    const chart = svgElement("svg", "overall-chart", { width, height: 282, "aria-labelledby": title.id });
+    for (let percent = 0; percent <= 100; percent += 25) {
+      const y = baseline - plotHeight * percent / 100;
+      chart.append(
+        svgElement("line", "efficiency-grid-line", { x1: plotLeft, x2: width - 10, y1: y, y2: y }),
+        svgElement("text", "efficiency-axis-tick", { x: plotLeft - 8, y: y + 4, "text-anchor": "end" }, `${percent}%`)
+      );
+    }
+
+    const detail = element("p", "efficiency-focus-detail overall-detail");
+    detail.setAttribute("aria-live", "polite");
+    let groupLeft = plotLeft;
+    [...models].forEach(([model, rows], index) => {
+      const groupWidth = groupWidths[index];
+      const center = groupLeft + groupWidth / 2;
+      const label = svgElement("text", "efficiency-axis-tick", { x: center, y: baseline + 21, "text-anchor": "middle" });
+      const chunks = model.match(/.{1,22}/gu) || [model];
+      chunks.slice(0, 3).forEach((chunk, line) => {
+        label.append(svgElement("tspan", "", { x: center, dy: line ? 15 : 0 }, line === 2 && chunks.length > 3 ? `${chunk}…` : chunk));
+      });
+      label.append(svgElement("title", "", {}, model));
+      chart.append(label);
+      rows.forEach((row, barIndex) => {
+        const mode = overallMode(row.thinking_mode);
+        const modeName = mode === "thinking" ? `${t("overall_thinking")} (${row.thinking_mode})` : t(`overall_${mode}`);
+        const x = center - rows.length * 19 + barIndex * 38 + 4;
+        const height = plotHeight * Math.min(100, Math.max(0, row.overall_score)) / 100;
+        const summary = `${model} · ${modeName} · ${t("overall")}: ${formatNumber(row.overall_score, 2)}% · ${t("quality")}: ${formatNumber(row.quality_score, 2)}% · ${row.run_id}`;
+        const bar = svgElement("g", `overall-bar overall-${mode}`, { tabindex: 0, role: "img", "aria-label": summary });
+        bar.append(
+          svgElement("title", "", {}, summary),
+          svgElement("rect", "overall-bar-target", { x, y: plotTop, width: 30, height: plotHeight }),
+          svgElement("rect", "overall-bar-fill", { x, y: baseline - height, width: 30, height })
+        );
+        const showDetail = () => { detail.textContent = summary; };
+        const clearDetail = () => { detail.textContent = ""; };
+        bar.addEventListener("mouseenter", showDetail);
+        bar.addEventListener("mouseleave", () => { if (document.activeElement !== bar) clearDetail(); });
+        bar.addEventListener("focus", showDetail);
+        bar.addEventListener("blur", clearDetail);
+        chart.append(bar);
+      });
+      groupLeft += groupWidth;
+    });
+    const scroller = element("div", "overall-scroll");
+    scroller.append(chart);
+    section.append(title, legend, scroller, detail);
+    return section;
+  }
+
+  function renderOverall(view) {
+    const container = document.getElementById("overall-chart");
+    const profiles = new Map();
+    view.leaderboard.forEach((row) => {
+      if (!Number.isFinite(row.overall_score)) return;
+      if (!profiles.has(row.profile)) profiles.set(row.profile, new Map());
+      const models = profiles.get(row.profile);
+      if (!models.has(row.model)) models.set(row.model, []);
+      models.get(row.model).push(row);
+    });
+    const charts = [...profiles].map(([profile, models]) => {
+      models.forEach((rows) => rows.sort((a, b) => a.thinking_mode.localeCompare(b.thinking_mode) || a.run_id.localeCompare(b.run_id)));
+      return renderOverallProfile(profile, models);
+    });
+    container.replaceChildren(...(charts.length ? charts : [emptyState("no_leaderboard")]));
   }
 
   function efficiencyMetric(plot) {
@@ -272,12 +367,21 @@
   function efficiencyPointText(point, plot) {
     const metric = efficiencyMetric(plot);
     return t("efficiency_point", {
-      model: point.model,
+      model: point.run_date ? `${point.model} · ${formatDate(point.run_date)}` : point.model,
       quality: formatNumber(point.quality_score, 1),
       metric: t(metric.label),
       value: metric.format(point[plot.field]),
-      completion: formatNumber(point.completion_rate, 1),
+      completion: typeof point.completion_rate === "number"
+        ? `${formatNumber(point.completion_rate, 1)}%` : t("unknown"),
     });
+  }
+
+  function modelMarker(index) {
+    const kind = index % 4;
+    if (kind === 1) return svgElement("rect", "efficiency-point-marker", { x: -13, y: -13, width: 26, height: 26, rx: 4 });
+    if (kind === 2) return svgElement("polygon", "efficiency-point-marker", { points: "0,-17 17,0 0,17 -17,0" });
+    if (kind === 3) return svgElement("polygon", "efficiency-point-marker", { points: "-8,-13 8,-13 15,0 8,13 -8,13 -15,0" });
+    return svgElement("circle", "efficiency-point-marker", { r: 13 });
   }
 
   function renderEfficiencyPlot(cohort, plot) {
@@ -346,21 +450,27 @@
       }, t("quality"))
     );
 
+    const onFront = new Set(plot.pareto.map((point) => `${point[plot.field]}:${point.quality_score}`));
+    if (plot.pareto.length > 1) {
+      const points = plot.pareto.map((point) => `${xPosition(point[plot.field])},${yPosition(point.quality_score)}`);
+      svg.append(svgElement("polyline", "efficiency-pareto", { points: points.join(" "), "aria-hidden": "true" }));
+    }
     const detail = element("p", "efficiency-focus-detail", t("efficiency_focus_hint"));
     detail.setAttribute("aria-live", "polite");
     plot.points.forEach((point) => {
       const x = xPosition(point[plot.field]);
       const y = yPosition(point.quality_score);
-      const label = efficiencyPointText(point, plot);
-      const group = svgElement("g", `efficiency-point efficiency-point-${point.state}`, {
+      const efficient = onFront.has(`${point[plot.field]}:${point.quality_score}`);
+      const label = efficiencyPointText(point, plot) + (efficient ? ` ${t("efficiency_pareto")}.` : "");
+      const group = svgElement("g", `efficiency-point efficiency-point-${point.state}${efficient ? " on-pareto" : ""}`, {
         transform: `translate(${x} ${y})`,
         tabindex: "0",
         role: "img",
         "aria-label": label,
       });
       group.append(
-        svgElement("circle", "efficiency-point-marker", { r: 13 }),
-        svgElement("text", "efficiency-point-rank", { x: 0, y: 4, "text-anchor": "middle" }, point.rank),
+        modelMarker(point.marker),
+        svgElement("text", "efficiency-point-rank", { x: 0, y: 4, "text-anchor": "middle" }, point.marker + 1),
         svgElement("title", "", {}, label)
       );
       const show = () => { detail.textContent = label; };
@@ -377,9 +487,11 @@
     const key = element("ol", "efficiency-model-key");
     plot.points.forEach((point) => {
       const item = element("li", `efficiency-key-item efficiency-key-${point.state}`);
+      const label = element("code", "efficiency-key-model", point.model);
+      label.title = point.model;
       item.append(
-        element("span", "efficiency-key-rank", point.rank),
-        element("code", "efficiency-key-model", point.model),
+        element("span", `efficiency-key-rank shape-${point.marker % 4}`, point.marker + 1),
+        label,
         element("span", "efficiency-key-value", `${formatNumber(point.quality_score, 1)} · ${metric.format(point[plot.field])}`)
       );
       key.append(item);
@@ -394,6 +506,11 @@
       item.append(element("span", `efficiency-legend-marker efficiency-legend-${state}`), element("span", "", t(label)));
       legend.append(item);
     });
+    if (plot.pareto.length) {
+      const item = element("span", "efficiency-legend-item");
+      item.append(element("span", "efficiency-pareto-key"), element("span", "", t("efficiency_pareto")));
+      legend.append(item);
+    }
     figure.append(svg, detail, key, legend);
     if (plot.omitted_count > 0) {
       figure.append(element("p", "efficiency-omitted", t("efficiency_omitted", { count: plot.omitted_count })));
@@ -410,11 +527,7 @@
     const cohorts = element("div", "efficiency-cohorts");
     view.efficiency.forEach((cohort) => {
       const section = element("section", "efficiency-cohort");
-      const heading = element("div", "cohort-heading");
-      heading.append(
-        element("h3", "", `${cohort.profile} · ${t("thinking_control")}: ${cohort.thinking_mode}`),
-        element("span", "run-id", cohort.run_id)
-      );
+      const heading = comparisonHeading(cohort.profile, cohort.thinking_mode, cohort.session_id || cohort.run_id);
       const charts = element("div", "efficiency-chart-grid");
       charts.append(renderEfficiencyPlot(cohort, cohort.duration), renderEfficiencyPlot(cohort, cohort.tokens));
       section.append(heading, charts);
@@ -499,7 +612,7 @@
     view.tasks.forEach((task) => {
       const row = document.createElement("tr");
       const model = document.createElement("td");
-      model.append(element("strong", "model-name", task.model));
+      resultLabel(model, task);
       const caseCell = document.createElement("td");
       const title = I18n.getLanguage() === "it" ? task.case_title : task.case_title_en;
       caseCell.append(element("span", "task-title", title), element("span", "run-id", task.case_id));
@@ -527,50 +640,59 @@
     container.replaceChildren(...parts, wrapper);
   }
 
-  function renderSession(session, view) {
-    const panel = document.getElementById("session-panel");
-    const results = document.getElementById("session-results");
-    const rows = session ? session.phases : [];
-    const cases = Array.isArray(session?.case_ids) ? session.case_ids : [];
-    const selection = session?.preliminary ? [session.questionnaire ? t("questionnaire") : "Preliminary", ...cases] : cases;
-    document.getElementById("session-heading").textContent = t(selection.length ? "session_custom_heading" : "session_heading");
-    panel.hidden = rows.length === 0;
-    document.getElementById("funnel-panel").hidden = view.runs.length > 0 && view.runs.every((run) => run.session_id);
+  const SESSION_REASONS = {
+    model_wait_timeout: "model_wait_timeout", model_unavailable: "model_unavailable",
+    provider_or_preflight_failed: "provider_or_preflight_failed", timeout: "timeout",
+    task_failed: "task_failed", thinking_control: "thinking_control", thinking_unverified: "thinking_control",
+    integrity: "integrity",
+  };
+
+  function sessionOutcomeTable(rows, session, title) {
+    const section = element("section", "session-outcomes");
+    section.append(element("h4", "", t(title)));
     if (!rows.length) {
-      results.replaceChildren();
-      return;
+      section.append(emptyState("session_no_outcomes"));
+      return section;
     }
-    const wrapper = element("div", "table-scroll");
-    const table = element("table");
-    table.setAttribute("aria-labelledby", "session-heading");
-    const head = table.createTHead().insertRow();
-    ["provider", "model", "profile", "session_outcome", "session_wait"].forEach((key) => {
-      const cell = element("th", "", t(key));
-      cell.scope = "col";
-      head.append(cell);
-    });
-    const translatedReasons = new Set([
-      "model_wait_timeout", "model_unavailable", "provider_or_preflight_failed", "timeout",
-      "task_failed", "thinking_control", "integrity",
-    ]);
-    const body = table.createTBody();
+    const { wrapper, body } = tableShell(["provider", "model", "profile", "session_outcome", "session_wait"]);
+    wrapper.querySelector("table").setAttribute("aria-label", t(title));
     rows.forEach((row) => {
-      const outcome = row.reason
-        ? t(translatedReasons.has(row.reason) ? `session_${row.reason}` : "session_unclassified")
-        : t(`session_${row.status}`);
+      const key = row.reason ? SESSION_REASONS[row.reason] || "unclassified" : row.status;
       const profile = session.questionnaire && row.profile === "preliminary" ? t("questionnaire") : row.profile;
-      const values = [Core.PROVIDER_LABELS[row.provider], row.model, profile, outcome,
+      const values = [Core.PROVIDER_LABELS[row.provider], row.model, profile, t(`session_${key}`),
         row.manual_wait_seconds === null ? "—" : formatNumber(row.manual_wait_seconds, 2) + " s"];
       const line = body.insertRow();
       values.forEach((value) => line.append(element("td", "", value)));
     });
-    wrapper.append(table);
-    const summary = element("p", "", t(`session_${session.status}`));
-    results.replaceChildren(summary);
-    if (selection.length) {
-      results.append(element("p", "session-cases", `${t("session_cases")} ${selection.join(", ")}`));
+    section.append(wrapper);
+    return section;
+  }
+
+  function renderSession(sessions, view, history) {
+    const panel = document.getElementById("session-panel");
+    const results = document.getElementById("session-results");
+    const available = sessions.filter((session) => session.phases.length);
+    panel.hidden = available.length === 0;
+    document.getElementById("session-heading").textContent = t("session_heading");
+    document.getElementById("funnel-panel").hidden = history || (view.runs.length > 0 && view.runs.every((run) => run.session_id));
+    results.replaceChildren();
+    for (const session of available) {
+      const section = element("section", "session-summary");
+      const cases = Array.isArray(session.case_ids) ? session.case_ids : [];
+      const selection = session.preliminary ? [session.questionnaire ? t("questionnaire") : "Preliminary", ...cases] : cases;
+      if (selection.length || history) {
+        const heading = selection.length ? `${t("session_custom_heading")} · ${session.id}` : session.id;
+        section.append(element("h3", "", heading));
+      }
+      section.append(element("p", "", t(`session_${session.status}`)));
+      if (selection.length) section.append(element("p", "session-cases", `${t("session_cases")} ${selection.join(", ")}`));
+      const { completed, other } = Core.sessionOutcomeGroups(session.phases);
+      const grid = element("div", "session-outcome-grid");
+      grid.append(sessionOutcomeTable(completed, session, "session_successes"),
+        sessionOutcomeTable(other, session, "session_other_outcomes"));
+      section.append(grid);
+      results.append(section);
     }
-    results.append(wrapper);
   }
 
   function renderRuns(view) {
@@ -647,6 +769,7 @@
     applyStaticTranslations,
     renderComparison,
     renderEfficiency,
+    renderOverall,
     renderFunnel,
     renderIntegrity,
     renderKpis,
