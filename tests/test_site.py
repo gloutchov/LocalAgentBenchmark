@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
-ALLOWED_EXTERNAL_HOSTS = {"github.com", "glaucosilvestri.it", "gloutchov.github.io"}
+ALLOWED_EXTERNAL_HOSTS = {"github.com", "glaucosilvestri.it", "gloutchov.github.io", "localagentdashboard.glaucosilvestri.it"}
 
 
 class SiteParser(HTMLParser):
@@ -90,6 +90,13 @@ class LandingPageTests(unittest.TestCase):
         styles = (SITE / "css" / "styles.css").read_text(encoding="utf-8")
         self.assertIn(".start-copy > p:not(.section-index)", styles)
         self.assertNotIn(".start-copy > p {", styles)
+
+    def test_hero_links_to_published_results_without_replacing_the_quick_path_section(self) -> None:
+        index, _ = self.parse("index.html")
+        hero = index.split('<div class="hero-actions">', 1)[1].split("</div>", 1)[0]
+        self.assertIn('href="https://localagentdashboard.glaucosilvestri.it/" rel="noreferrer" data-i18n="cta_results"', hero)
+        self.assertNotIn('href="#quick"', hero)
+        self.assertIn('href="#quick" data-i18n="quick_index"', index)
 
     def test_quick_path_is_honest_and_links_its_guide(self) -> None:
         index, parser = self.parse("index.html")

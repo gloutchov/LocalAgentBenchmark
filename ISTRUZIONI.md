@@ -215,7 +215,7 @@ La landing page pubblica è mantenuta sotto `site/` ed è pubblicata all'indiriz
 python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-Aprire `http://127.0.0.1:8000/` e terminare il server con `Ctrl+C`. L'introduzione mostra subito i pulsanti per repository, ultima release e percorso rapido. «Novità» presenta la Selezione libera nel Percorso Rapido e il Questionario. La guida ai provider si trova nella sezione «Cosa misura». Il resto della pagina presenta criteri, profili, metodo, controlli, dashboard e documentazione. Non è la dashboard dei risultati e non legge le directory `results/`.
+Aprire `http://127.0.0.1:8000/` e terminare il server con `Ctrl+C`. L'introduzione mostra subito i pulsanti per repository, ultima release e [risultati pubblicati dei test](https://localagentdashboard.glaucosilvestri.it/). Il percorso rapido resta raggiungibile dal menu «Misure Vere». «Novità» presenta la Selezione libera nel Percorso Rapido e il Questionario. La guida ai provider si trova nella sezione «Cosa misura». Il resto della pagina presenta criteri, profili, metodo, controlli, dashboard e documentazione. Non è la dashboard dei risultati e non legge le directory `results/`.
 
 La lingua iniziale segue il browser: italiano per locale italiani, inglese in ogni altro caso. Il selettore consente l'override manuale. Il tema può essere automatico, chiaro o scuro. Soltanto queste due preferenze vengono salvate in `localStorage`; la pagina non usa cookie, form, analytics o telemetria. Tutti gli asset runtime sono locali. I link esterni effettuano una normale navigazione solo quando vengono attivati.
 
