@@ -29,6 +29,11 @@ test("every declared translation key exists in both languages", () => {
   }
 });
 
+test("the published-results button is localized in both languages", () => {
+  assert.equal(i18n.STRINGS.it.cta_results, "Scopri i risultati dei miei test");
+  assert.equal(i18n.STRINGS.en.cta_results, "Explore my test results");
+});
+
 test("language detection uses Italian only for Italian locales", () => {
   assert.equal(i18n.normalizeLanguage("it-IT"), "it");
   assert.equal(i18n.normalizeLanguage("it"), "it");

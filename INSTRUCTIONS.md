@@ -205,7 +205,7 @@ The public landing page is maintained under `site/` and is published at `https:/
 python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-Open `http://127.0.0.1:8000/` and stop the server with `Ctrl+C`. The introduction immediately offers buttons for the repository, latest release, and quick path. “What’s new” presents Custom selection in the quick path and the Questionnaire. The provider guide is linked from “What it measures.” The rest of the page covers criteria, profiles, method, controls, dashboard, and documentation. It is not the results dashboard and never reads `results/` directories.
+Open `http://127.0.0.1:8000/` and stop the server with `Ctrl+C`. The introduction immediately offers buttons for the repository, latest release, and [published test results](https://localagentdashboard.glaucosilvestri.it/). The quick path remains available from the “Real measurements” menu. “What’s new” presents Custom selection in the quick path and the Questionnaire. The provider guide is linked from “What it measures.” The rest of the page covers criteria, profiles, method, controls, dashboard, and documentation. It is not the results dashboard and never reads `results/` directories.
 
 The initial language follows the browser: Italian for Italian locales and English otherwise. The selector provides a manual override. Theme can be automatic, light, or dark. Only these two preferences are stored in `localStorage`; the page has no cookies, forms, analytics, or telemetry. Every runtime asset is local. External links perform a normal navigation only when activated.
 
