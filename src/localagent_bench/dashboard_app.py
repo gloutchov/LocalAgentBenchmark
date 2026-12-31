@@ -37,6 +37,8 @@ STATIC_ASSETS = {
     "js/i18n.js": "text/javascript; charset=utf-8",
     "js/preliminary.js": "text/javascript; charset=utf-8",
     "js/ui.js": "text/javascript; charset=utf-8",
+    "js/tournament.js": "text/javascript; charset=utf-8",
+    "js/tournament-ui.js": "text/javascript; charset=utf-8",
     "js/csv.js": "text/javascript; charset=utf-8",
     "js/app.js": "text/javascript; charset=utf-8",
 }

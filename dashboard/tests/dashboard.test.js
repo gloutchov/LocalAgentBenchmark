@@ -491,7 +491,7 @@ test("history groups repeated cases and averages every eligible result across pr
 
   const filtered = Core.createDashboardView(dataset, {model: `Ollama · ${model}`, query: "patch"}, [], true);
   assert.equal(filtered.taskResults.length, 2);
-  assert.deepEqual(filtered.summary.historyLeader, {model: `Ollama · ${model}`, average: 52, count: 5});
+  assert.deepEqual(filtered.summary.historyLeader, {model: `Ollama · ${model}`, average: 65, count: 4});
   const normal = Core.createDashboardView(dataset, {});
   assert.equal(normal.taskResults.length, 8);
   assert.equal(normal.summary.historyLeader, null);
@@ -509,4 +509,115 @@ test("CSV exports filtered task summaries and quotes spreadsheet formula prefixe
   assert.match(csv, /"Title ""with"", punctuation"/);
   assert.match(csv, /"best_percent","worst_percent","average_percent"\r\n/);
   assert.equal(csv.trimEnd().split("\r\n").length, 2);
+});
+
+const Tournament = require("../js/tournament.js");
+const CompleteCsv = require("../js/csv.js");
+function tournamentRun({id,model,provider="ollama",profile="smoke",score=90,seconds=10,output=100,mode="off",sandbox=true,scope="a",campaign="b",stage="c",identity="d",verified=true,seed="1",excluded=false,missing=false}) {
+  const base=Core.mergeDashboardData([fixture]).runs[0];
+  const hash=v=>v.repeat(64);
+  const run={...base,id,profile,provider,session_id:null,load_seconds:0,questionnaire:[],preliminary:[],participants:[model],
+    sandbox:{backend:sandbox?"macos-seatbelt":"audit-only",enforced:sandbox,filesystem_isolation:sandbox,process_isolation:sandbox,network_isolation:sandbox},
+    thinking_control:{...base.thinking_control,status:"passed",requested:mode},integrity:{status:excluded?"violations_detected":"passed",disqualified_models:excluded?[model]:[]},
+    planned:[{model,case_id:"case-one",repetition:1}],comparison:{scope:hash(scope),campaign:hash(campaign),stage:hash(stage),cases:[{id:"case-one",weight:1}],repetitions:1,seed,models:[{model,identity:hash(identity),verified,weights:null}]},
+    exclusions:excluded?[{model,case_id:null,reason:"integrity_other"}]:[],leaderboard:excluded||missing?[]:[{...base.leaderboard[0],model,rank:1}],
+    tasks:excluded||missing?[]:[{...base.tasks[0],model,case_id:"case-one",case_title:"Case",case_title_en:"Case",repetition:1,score,max_score:100,status:"ok",state:score>=60?"passed":"below_threshold",duration_seconds:seconds,output_tokens:output,integrity_valid:true}]};return run;
+}
+function synthetic7(runs){const input={schema_version:7,profile_order:[...new Set(runs.map(r=>r.profile))],runs,funnel:[]};input.funnel=Core.buildFunnel(runs.filter(r=>!r.session_id),input.profile_order);return input;}
+
+test("virtual tournament combines compatible days with shared relative metrics, missing and excluded participants stay separate",()=>{
+  const a=tournamentRun({id:"a-1",model:"alpha",provider:"ollama",score:90,seconds:10,output:100,identity:"d"});
+  const repeat=tournamentRun({id:"a-2",model:"alpha",provider:"ollama",score:70,seconds:10,output:100,identity:"d",seed:"2"});
+  const b=tournamentRun({id:"b-1",model:"alpha",provider:"lmstudio",score:90,seconds:20,output:200,identity:"e",seed:"3"});
+  const no=tournamentRun({id:"missing",model:"missing",missing:true,identity:"f"});
+  const ex=tournamentRun({id:"excluded",model:"excluded",excluded:true,identity:"0"});
+  const standard=tournamentRun({id:"standard",model:"alpha",provider:"lmstudio",profile:"standard",stage:"1",identity:"e"});
+  const runs=[a,repeat,b,no,ex,standard];const ds=synthetic7(runs);assert.equal(Core.validateDashboardData(ds),true);
+  const before=JSON.stringify(ds);const group=Tournament.virtualTournaments(ds.runs)[0];assert.equal(group.seedCount,3);
+  const smoke=group.stages[0];const ollama=smoke.rows.find(r=>r.provider==="ollama"&&r.model==="alpha");const lm=smoke.rows.find(r=>r.provider==="lmstudio"&&r.model==="alpha");
+  assert.equal(ollama.quality,80);assert.equal(ollama.overall,84);assert.equal(ollama.attempts,2);
+  assert.equal(lm.overall,87);assert.equal(smoke.rows[0].provider,"lmstudio");
+  assert.equal(smoke.rows.find(r=>r.model==="excluded").overall,null);assert.equal(smoke.rows.find(r=>r.model==="missing").overall,null);
+  assert.equal(group.stages[1].missing[0].provider,"ollama");assert.equal(group.provisional,true);assert.equal(JSON.stringify(ds),before);
+});
+
+test("virtual cohort separates modes, hardware, stage variants and unknown legacy",()=>{
+  const a=tournamentRun({id:"a",model:"alpha"});const b=tournamentRun({id:"b",model:"alpha",mode:"medium",campaign:"e"});
+  const variant=tournamentRun({id:"variant",model:"beta",stage:"f"});const hardware=tournamentRun({id:"other",model:"alpha",scope:"2",campaign:"3"});
+  const legacy={...a,id:"legacy",comparison:null,planned:[]};const groups=Tournament.virtualTournaments([a,b,variant,hardware,legacy]);
+  assert.equal(groups.length,3); assert.ok(groups.find(g=>g.campaign===a.comparison.campaign).stages[0].ambiguous);assert.equal(Tournament.matrix([a,b]).length,1);
+  assert.equal(Tournament.sandboxKind(a),"active");assert.equal(Tournament.sandboxKind({...a,sandbox:{...a.sandbox,network_isolation:false}}),"unknown");
+  assert.equal(Tournament.sandboxKind(tournamentRun({id:"audit",model:"alpha",sandbox:false})),"inactive");
+});
+
+test("full CSV contains raw reduced attempts, planned missing, exclusions and phases, independent of filters",()=>{
+  const a=tournamentRun({id:"a",model:"alpha",score:0});const repeat=tournamentRun({id:"repeat",model:"alpha",score:87});
+  const absent=tournamentRun({id:"absent",model:"=SUM(1)",missing:true});const excluded=tournamentRun({id:"excluded",model:"excluded",excluded:true});
+  const dataset=synthetic7([a,repeat,absent,excluded]);const session={id:"synthetic-session",phases:[{provider:"strata",model:"not-resident",profile:"smoke",status:"failed",reason:"model_unavailable",manual_wait_seconds:3}]};
+  const rows=CompleteCsv.allRows(dataset,[session]);const measured=rows.filter(r=>r.record_type==="attempt");assert.equal(measured.length,2);assert.equal(measured[0].score,0);
+  assert.equal(rows.filter(r=>r.record_type==="planned_missing").length,2);assert.equal(rows.filter(r=>r.record_type==="exclusion").length,1);assert.equal(rows.filter(r=>r.record_type==="session_phase").length,1);
+  assert.ok(rows.find(r=>r.model==="=SUM(1)"&&r.record_type==="planned_missing").score===undefined);
+  const csv=CompleteCsv.buildAllCsv(dataset,[session]);assert.match(csv,/"'=SUM\(1\)"/);assert.match(csv,/"session_phase"/);assert.match(csv,/"sandbox_enforced"/);
+  assert.equal(csv.trimEnd().split("\r\n").length,rows.length+1);
+});
+
+test("historical schema7 validates metadata and rejects duplicate or unsafe records",()=>{
+  const a=tournamentRun({id:"a",model:"alpha"});const data=synthetic7([a]);assert.equal(Core.validateDashboardData(data),true);
+  const invalid=JSON.parse(JSON.stringify(data));invalid.runs[0].planned.push({...invalid.runs[0].planned[0]});assert.throws(()=>Core.validateDashboardData(invalid),/planned/i);
+  const bad=JSON.parse(JSON.stringify(data));bad.runs[0].comparison.models[0].path="/PRIVATE";assert.throws(()=>Core.validateDashboardData(bad),/fields/i);
+  assert.equal(Core.mergeDashboardData([data,fixture]).schema_version,7);
+});
+
+
+test("same declared GGUF content groups differing labels without merging providers",()=>{
+  const a=tournamentRun({id:"alias-a",model:"provider-A-name",provider:"lmstudio"});const b=tournamentRun({id:"alias-b",model:"different-label",provider:"unsloth",identity:"e"});
+  a.comparison.models[0].weights="1".repeat(64);b.comparison.models[0].weights="1".repeat(64);
+  const group=Tournament.matrix([a,b])[0];assert.equal(group.families.length,1);assert.equal(group.families[0].providers.length,2);
+  assert.notEqual(group.families[0].providers[0].model,group.families[0].providers[1].model);
+});
+
+test("same exact legacy run can be enriched by v7 without accepting conflicting payloads",()=>{
+  const a=tournamentRun({id:"enrich",model:"alpha"});const modern=synthetic7([a]);const legacy=JSON.parse(JSON.stringify(modern));legacy.schema_version=6;delete legacy.runs[0].comparison;delete legacy.runs[0].planned;
+  for(const order of [[legacy,modern],[modern,legacy]]){const result=Core.mergeDashboardData(order);assert.equal(result.runs.length,1);assert.equal(result.runs[0].comparison.campaign,a.comparison.campaign);}
+  const conflicting=JSON.parse(JSON.stringify(modern));conflicting.runs[0].comparison.scope="0".repeat(64);assert.throws(()=>Core.mergeDashboardData([modern,conflicting]),/collision/i);
+  legacy.runs[0].tasks[0].score=12;assert.throws(()=>Core.mergeDashboardData([legacy,modern]),/collision/i);
+});
+
+
+test("cumulative date/session selection aggregates compatible custom runs but excludes them from virtual phases",()=>{
+  const a=tournamentRun({id:"free-a",model:"alpha",profile:"custom",provider:"ollama",score:0,stage:"8"});
+  const b=tournamentRun({id:"free-b",model:"alpha",profile:"custom",provider:"lmstudio",score:83,stage:"8",identity:"e"});
+  const c=tournamentRun({id:"smoke-c",model:"alpha",provider:"lmstudio",score:95,identity:"e"});
+  const different=tournamentRun({id:"free-diff",model:"alpha",profile:"custom",provider:"ollama",stage:"1"});
+  for(const [run,date,session] of [[a,"2026-12-29","guided-multi-20261229-100000-abcdef"],[b,"2026-12-30","guided-multi-20261230-100000-abcdef"],[c,"2026-12-30","guided-multi-20261230-100000-abcdef"],[different,"2026-12-31","guided-multi-20261231-100000-abcdef"]]){run.finished_at=date+"T12:00:00";run.session_id=session;}
+  const runs=[a,b,c,different],data=synthetic7(runs);assert.equal(Core.validateDashboardData(data),true);
+  assert.equal(Tournament.selectScope(runs,"day",null).length,4);
+  assert.deepEqual(Tournament.selectScope(runs,"day",new Set(["2026-12-29","2026-12-30"])).map(r=>r.id),[a.id,b.id,c.id]);
+  assert.deepEqual(Tournament.selectScope(runs,"session",new Set(["session:guided-multi-20261230-100000-abcdef"])).map(r=>r.id),[b.id,c.id]);
+  assert.equal(Tournament.selectScope(runs,"session",new Set()).length,0);
+  const matrix=Tournament.matrix(runs);assert.equal(matrix.length,3);const group=matrix.find(g=>g.profile==="custom"&&g.runCount===2);
+  assert.equal(group.families[0].providers.length,2);assert.equal(group.families[0].providers.find(p=>p.provider==="ollama").modes[0].mean,0);
+  const virtual=Tournament.virtualTournaments(runs);assert.equal(virtual.length,1);assert.equal(virtual[0].runs,1);
+  assert.deepEqual(virtual[0].stages[0].rows.map(r=>r.provider),["lmstudio"]);
+});
+
+test("CSV distinguishes a measured zero, decimal score, blank error and planned missing",()=>{
+  const a=tournamentRun({id:"zero",model:"alpha",score:0});
+  const b=tournamentRun({id:"fraction",model:"alpha",score:12.5});
+  const c=tournamentRun({id:"error",model:"alpha"});c.tasks[0].score=null;c.tasks[0].status="error";c.tasks[0].state="error";
+  const d=tournamentRun({id:"planned",model:"alpha",missing:true});
+  const data=synthetic7([a,b,c,d]),rows=CompleteCsv.allRows(data,[]);const attempts=rows.filter(r=>r.record_type==="attempt");
+  assert.equal(attempts.length,3);const scores=attempts.map(r=>r.score).filter(Number.isFinite);assert.deepEqual(scores,[0,12.5]);assert.equal(scores.reduce((x,y)=>x+y,0)/scores.length,6.25);
+  assert.equal(rows.filter(r=>r.record_type==="planned_missing").length,1);assert.equal(attempts.find(r=>r.run_id==="error").score,null);
+  const csv=CompleteCsv.buildAllCsv(data,[]);assert.ok(csv.startsWith("\uFEFF"));
+});
+
+
+test("single-provider legacy guided phases are selectable as one session",()=>{
+  const a=tournamentRun({id:"guided-20261229-100000-abcdef--smoke",model:"alpha"});
+  const b=tournamentRun({id:"guided-20261229-100000-abcdef--standard",model:"alpha",profile:"standard"});
+  const c=tournamentRun({id:"guided-20261230-100000-abcdef--smoke",model:"alpha"});
+  const all=[a,b,c];assert.equal(Tournament.scopeKey(a,"session"),Tournament.scopeKey(b,"session"));
+  assert.deepEqual(Tournament.selectScope(all,"session",new Set([Tournament.scopeKey(a,"session")])).map(r=>r.id),[a.id,b.id]);
+  assert.equal(Tournament.filteredRuns(synthetic7(all),"all","all","all","",Tournament.scopeKey(a,"session")).length,2);
 });

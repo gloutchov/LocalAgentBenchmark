@@ -33,7 +33,9 @@ def _load_guided_history(manifest: Path, *, root: Path, results: Path) -> tuple[
     runs = build_dashboard_data(directories)["runs"]
     for run in runs:
         # Legacy single-provider sessions reused names such as smoke on every date.
-        run["id"] = f'{manifest.parent.name}--{run["id"]}'
+        prefix = f"{manifest.parent.name}--"
+        if not run["id"].startswith(prefix):
+            run["id"] = prefix + run["id"]
     return runs, None
 
 

@@ -1,8 +1,8 @@
 # Mappa repository / Repository Map
 
-Versione / Version **0.22.0**. `src/localagent_bench/questionnaire.py` valida, congela e valuta i questionari. `questionnaire_report.py` produce il riepilogo. `questions/` contiene file locali ignorati da Git. `benchmark-context/questionnaire/` e `questionnaire-private/` sotto i risultati contengono rispettivamente fonte congelata e risposte con rubrica. La dashboard schema 6 espone solo misure e conteggi.
+Versione / Version **0.23.0**. `src/localagent_bench/questionnaire.py` valida, congela e valuta i questionari. `questionnaire_report.py` produce il riepilogo. `questions/` contiene file locali ignorati da Git. `benchmark-context/questionnaire/` e `questionnaire-private/` sotto i risultati contengono rispettivamente fonte congelata e risposte con rubrica. La dashboard schema 7 conserva anche le impronte delle condizioni e il piano ridotto.
 
-`src/localagent_bench/questionnaire.py` validates, freezes, and grades questionnaires. `questionnaire_report.py` builds the summary. Git ignores the local files under `questions/`. Within results, `benchmark-context/questionnaire/` stores the frozen source and `questionnaire-private/` stores answers and the rubric. Dashboard schema 6 exposes only measurements and counts.
+`src/localagent_bench/questionnaire.py` validates, freezes, and grades questionnaires. `questionnaire_report.py` builds the summary. Git ignores the local files under `questions/`. Within results, `benchmark-context/questionnaire/` stores the frozen source and `questionnaire-private/` stores answers and the rubric. Dashboard schema 7 additionally carries recorded-condition fingerprints and reduced plans.
 
 ```text
 .
@@ -20,7 +20,9 @@ Versione / Version **0.22.0**. `src/localagent_bench/questionnaire.py` valida, c
 │   ├── favicon.svg                 # icona funzionale locale
 │   ├── data/snapshot.js            # output locale opzionale generato e ignorato da Git
 │   ├── js/                         # core dati, i18n, rendering e stato UI modulari
-│   │   ├── csv.js                 # download CSV delle task filtrate
+│   │   ├── tournament.js          # coorti, matrice e torneo virtuale / cohorts, matrix, simulation
+│   │   ├── tournament-ui.js       # viste principali / primary views
+│   │   ├── csv.js                 # download CSV filtrato e completo
 │   │   └── preliminary.js         # tabelle titolate, valori mancanti e grafici descrittivi accessibili
 │   └── tests/dashboard.test.js     # trasformazioni, fixture, i18n e vincoli statici
 ├── site/                           # landing page pubblica statica per GitHub Pages
@@ -163,3 +165,7 @@ Colibrì 0.16.0: `colibri.py` gestisce il modello chat residente. `colibri_proto
 Unsloth 0.15.0: `provider_auth.py` legge una chiave protetta soltanto nell'host; `provider_session.py` gestisce il gateway per comando/fase; `provider_gateway.py` verifica la policy inference-only e inoltra solo discovery/chat, con deadline, limiti e redazione. `unsloth.py` seleziona GGUF locali residenti e verifica thinking e tool calling senza load/unload automatici. Configurazione e manifesti mantengono riferimenti/stati, origine stabile, versione runtime/backend e digest; la porta effimera e la chiave reale restano fuori dagli artefatti. Le nuove suite usano esclusivamente credenziali e server sintetici. I due GET aggiunti a ogni POST rientrano nei tempi E2E, mentre preflight/warmup separati restano esclusi dalle metriche task.
 
 Sessioni multiprovider 0.17.0: `tests/test_multi_provider.py` verifica snapshot, seed, omonimie, ripresa, cancellazione, timeout ed export.
+
+`src/localagent_bench/dashboard_tournament.py`: estrazione e validazione dei metadati ridotti per il torneo virtuale / extraction and validation of reduced historical tournament metadata. `tests/test_dashboard_tournament.py`: fixture e prove sintetiche / synthetic fixtures and checks.
+
+M24 r2: `dashboard/js/app.js` gestisce la selezione cumulativa di giorni/sessioni e il download JSON ridotto; `dashboard/js/tournament.js` distingue ID sessioni guidate, gruppi comparabili e profilo libero; `dashboard_data.py` stabilizza gli ID dei run guidati singoli per evitare collisioni tra export; `dashboard_history.py` evita il doppio prefisso. / M24 r2: cumulative scope, reduced JSON download, stable legacy guided IDs and separate comparable custom observations.
