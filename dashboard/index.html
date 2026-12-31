@@ -17,6 +17,8 @@
     <script src="js/i18n.js" defer></script>
     <script src="js/preliminary.js" defer></script>
     <script src="js/ui.js" defer></script>
+    <script src="js/tournament.js" defer></script>
+    <script src="js/tournament-ui.js" defer></script>
     <script src="js/csv.js" defer></script>
     <script src="js/app.js" defer></script>
   </head>
@@ -27,9 +29,8 @@
       <div class="brand-block">
         <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
         <div>
-          <p class="eyebrow" data-i18n="eyebrow">LocalAgent Benchmark · official dashboard</p>
-          <h1 data-i18n="title">Benchmark results, made readable.</h1>
-          <p class="intro" data-i18n="intro">Compare model quality, reliability, and operating cost without opening JSON reports.</p>
+          <p class="eyebrow" data-i18n="eyebrow">Official dashboard</p>
+          <h1>LocalAgent Benchmark</h1>
         </div>
       </div>
 
@@ -64,22 +65,51 @@
           </div>
         </div>
         <div class="import-control">
-          <label class="file-button">
-            <span data-i18n="import_label">Import dashboard-data.json</span>
-            <input id="dataset-files" type="file" accept="application/json,.json" multiple>
-          </label>
-          <p class="control-help" data-i18n="import_help">Choose only files created by “benchmark.py dashboard-data”; files stay in your browser.</p>
           <div class="export-actions">
-            <button id="export-csv" class="export-button" type="button" data-i18n="export_csv" disabled>Export to CSV</button>
+            <label class="file-button" aria-describedby="import-note">
+              <span data-i18n="import_short">Import JSON</span>
+              <input id="dataset-files" type="file" accept="application/json,.json" multiple>
+            </label>
+            <button id="export-all-csv" class="export-button primary-export" type="button" data-i18n="export_all_csv" disabled>Export all results CSV</button>
+            <button id="export-json" class="export-button" type="button" data-i18n="export_dashboard_json" disabled>Export dashboard JSON</button>
+            <button id="export-csv" class="export-button" type="button" data-i18n="export_csv" disabled>Export filtered CSV</button>
             <a id="export-site" class="export-button" href="exports/localagent-dashboard.zip" download
               aria-describedby="export-site-note" data-i18n="export_site" hidden>Export as site</a>
           </div>
+          <p class="visually-hidden" id="import-note" data-i18n="import_help">Choose only files created by “benchmark.py dashboard-data”; files stay in your browser.</p>
           <p id="export-site-note" class="control-help" data-i18n="export_site_note" hidden></p>
         </div>
       </section>
 
       <p id="status" class="status-message" role="status" aria-live="polite"></p>
 
+      <nav class="view-navigation" aria-label="Dashboard views">
+        <button type="button" data-view="session" data-i18n="view_session" aria-pressed="false">Session</button>
+        <button type="button" data-view="history" data-i18n="view_history" aria-pressed="false">History</button>
+        <button type="button" data-view="virtual" data-i18n="view_virtual" aria-pressed="false">Virtual tournament</button>
+      </nav>
+      <div class="sandbox-navigation" role="group" aria-labelledby="sandbox-filter-label">
+        <strong id="sandbox-filter-label" data-i18n="sandbox">Sandbox</strong>
+        <button type="button" data-sandbox="active" data-i18n="sb_active" aria-pressed="false">Active</button>
+        <button type="button" data-sandbox="inactive" data-i18n="sb_inactive" aria-pressed="false">Inactive (audit)</button>
+        <button type="button" data-sandbox="unknown" data-i18n="sb_unknown" aria-pressed="false">Not verified</button>
+        <button type="button" data-sandbox="all" data-i18n="sb_all" aria-pressed="false">All (separate)</button>
+      </div>
+      <div id="session-selector-panel" class="view-toolbar" hidden>
+        <label for="session-selector"><span data-i18n="select_session">Session or individual run</span><select id="session-selector"></select></label>
+      </div>
+      <details id="history-scope-panel" class="history-scope" hidden>
+        <summary id="history-scope-summary"></summary>
+        <label for="history-scope-kind"><span data-i18n="scope_choose">History selection</span><select id="history-scope-kind"></select></label>
+        <div id="history-scope-choices" hidden>
+          <div class="scope-actions"><button id="scope-select-all" type="button" data-i18n="scope_all_items">Select all</button><button id="scope-clear" type="button" data-i18n="scope_clear">Clear selection</button></div>
+          <div id="history-scope-list" class="scope-list" role="group" aria-labelledby="history-scope-summary"></div>
+        </div>
+      </details>
+      <div id="history-selector-panel" class="view-toolbar" hidden><label for="history-profile"><span data-i18n="profile">Profile</span><select id="history-profile"></select></label></div>
+      <section id="primary-view" class="primary-dashboard" aria-live="polite"></section>
+      <details class="advanced-dashboard" id="advanced-dashboard">
+        <summary data-i18n="advanced_analysis">Advanced analysis and filtered export</summary>
       <section class="filter-panel" aria-labelledby="filter-heading">
         <div class="section-heading compact-heading">
           <div>
@@ -213,6 +243,7 @@
         </div>
         <div id="run-list" class="run-grid"></div>
       </section>
+      </details>
     </main>
 
     <dialog id="task-dialog" aria-labelledby="dialog-title">

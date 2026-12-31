@@ -9,7 +9,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const SCHEMA_VERSION = 6;
+  const SCHEMA_VERSION = 7;
   const PROVIDER_LABELS = Object.freeze({
     ollama: "Ollama", lmstudio: "LM Studio", llama_cpp: "llama.cpp", unsloth: "Unsloth", colibri: "Colibrì", strata: "Strata",
   });
@@ -18,7 +18,7 @@
   function modelLabel(run, model) {
     return run.provider ? `${PROVIDER_LABELS[run.provider]} · ${model}` : model;
   }
-  const SUPPORTED_SCHEMA_VERSIONS = new Set([1, 2, 3, 4, 5, 6]);
+  const SUPPORTED_SCHEMA_VERSIONS = new Set([1, 2, 3, 4, 5, 6, 7]);
   const EXCLUSION_REASONS = new Set([
     "thinking_observed_off", "thinking_unverified", "provider_incompatible", "provider_context_mismatch", "provider_model_bundle_changed", "workspace_boundary",
     "repository_mutation", "snapshot_mutation", "integrity_other",
@@ -218,6 +218,39 @@
     }
   }
 
+  function validateTournament(run) {
+    const hex = (x) => typeof x === "string" && /^[a-f0-9]{64}$/.test(x);
+    const caseId = (x) => typeof x === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(x);
+    const bounded = (x) => Number.isInteger(x) && x >= 1 && x <= 20000;
+    if (!Array.isArray(run.planned) || run.planned.length > 20000) fail("Invalid tournament plan");
+    const keys = new Set();
+    for (const row of run.planned) {
+      exactKeys(row, ["model", "case_id", "repetition"], "planned task");
+      const key = JSON.stringify([row.model, row.case_id, row.repetition]);
+      if (!run.participants.includes(row.model) || !caseId(row.case_id) || !bounded(row.repetition) || keys.has(key)) fail("Invalid planned task");
+      keys.add(key);
+    }
+    const c = run.comparison;
+    if (c === null) return;
+    exactKeys(c, ["scope", "campaign", "stage", "cases", "repetitions", "seed", "models"], "tournament metadata");
+    if (!hex(c.scope) || !hex(c.campaign) || !hex(c.stage) || ![...FUNNEL_PIPELINE, "custom"].includes(run.profile) || !bounded(c.repetitions)
+        || typeof c.seed !== "string" || !/^[0-9]{1,20}$/.test(c.seed) || BigInt(c.seed) >= 2n ** 64n
+        || !Array.isArray(c.cases) || !c.cases.length || c.cases.length * c.repetitions > 20000 || !Array.isArray(c.models)) fail("Invalid tournament metadata");
+    const ids = new Set();
+    for (const row of c.cases) {
+      exactKeys(row, ["id", "weight"], "tournament case");
+      if (!caseId(row.id) || ids.has(row.id) || !Number.isFinite(row.weight) || row.weight <= 0 || row.weight > 100) fail("Invalid tournament case");
+      ids.add(row.id);
+    }
+    const models = new Set();
+    for (const row of c.models) {
+      exactKeys(row, ["model", "identity", "verified", "weights"], "tournament model");
+      if (!run.participants.includes(row.model) || models.has(row.model) || !hex(row.identity) || typeof row.verified !== "boolean" || (row.weights !== null && (!row.verified || !hex(row.weights)))) fail("Invalid tournament model");
+      models.add(row.model);
+    }
+    if (models.size !== run.participants.length) fail("Incomplete tournament model metadata");
+  }
+
   function validateDashboardData(dataset) {
     if (!isObject(dataset) || !SUPPORTED_SCHEMA_VERSIONS.has(dataset.schema_version)) {
       fail("Unsupported dashboard schema");
@@ -261,6 +294,7 @@
         }
       }
       if (dataset.schema_version >= 6) runFields.push("questionnaire");
+      if (dataset.schema_version >= 7) runFields.push("comparison", "planned");
       exactKeys(
         run,
         runFields,
@@ -273,6 +307,7 @@
       if (runIds.has(run.id)) fail(`Duplicate run id: ${run.id}`);
       runIds.add(run.id);
       uniqueTextList(run.participants, `participants in ${run.id}`);
+      if (dataset.schema_version >= 7) validateTournament(run);
       if (!Array.isArray(run.leaderboard) || !Array.isArray(run.tasks)) fail(`Invalid lists in ${run.id}`);
       run.leaderboard.forEach((row) => validateLeaderboard(row, run.id));
       run.tasks.forEach((task) => validateTask(task, run.id));
@@ -448,6 +483,7 @@
       normalized.load_seconds = null;
     }
     if (targetVersion >= 6 && schemaVersion < 6) normalized.questionnaire = [];
+    if (targetVersion >= 7 && schemaVersion < 7) { normalized.comparison = null; normalized.planned = []; }
     return normalized;
   }
 
@@ -455,6 +491,7 @@
     if (!Array.isArray(datasets) || datasets.length === 0) fail("Select at least one dashboard dataset");
     const targetVersion = Math.max(4, ...datasets.map((dataset) => dataset.schema_version));
     const runsById = new Map();
+    const sourceSchema = new Map();
     const profiles = [];
     for (const dataset of datasets) {
       validateDashboardData(dataset);
@@ -462,8 +499,16 @@
       for (const run of dataset.runs) {
         const normalized = normalizeRun(run, dataset.schema_version, targetVersion);
         const existing = runsById.get(run.id);
-        if (existing && canonical(existing) !== canonical(normalized)) fail(`Run id collision: ${run.id}`);
-        if (!existing) runsById.set(run.id, normalized);
+        if (existing && canonical(existing) !== canonical(normalized)) {
+          const priorSchema = sourceSchema.get(run.id);
+          const common = (value) => {const {comparison, planned, ...base} = value; return base;};
+          // Same underlying run/report plus exact common fields: a legacy export
+          // can be enriched with schema-7 metadata. Never accept conflicting v7.
+          if (targetVersion < 7 || (priorSchema >= 7) === (dataset.schema_version >= 7)
+              || canonical(common(existing)) !== canonical(common(normalized))) fail(`Run id collision: ${run.id}`);
+          if (dataset.schema_version >= 7) {runsById.set(run.id, normalized);sourceSchema.set(run.id,dataset.schema_version);}
+        } else if (!existing) {runsById.set(run.id, normalized);sourceSchema.set(run.id,dataset.schema_version);}
+        else sourceSchema.set(run.id,Math.max(sourceSchema.get(run.id),dataset.schema_version));
       }
     }
     const order = profileOrder(profiles);
@@ -668,7 +713,8 @@
     const query = isText(options.query) ? options.query.trim().toLocaleLowerCase() : "";
     const sortBy = SORT_FIELDS.has(options.sortBy) ? options.sortBy : "overall_score";
     const sortDirection = options.sortDirection === "asc" ? "asc" : "desc";
-    const runs = dataset.runs.filter((run) => selectedProfile === "all" || run.profile === selectedProfile);
+    const selectedRuns = Array.isArray(options.runIds) ? new Set(options.runIds) : null;
+    const runs = dataset.runs.filter((run) => (!selectedRuns || selectedRuns.has(run.id)) && (selectedProfile === "all" || run.profile === selectedProfile));
     const availableModels = collectModels(runs);
     const cohorts = sessionCohorts(sessions);
     const modelIds = [...new Set(dataset.runs.flatMap((run) => run.participants))].sort();
@@ -729,7 +775,7 @@
         .filter((value) => typeof value === "string")
         .some((value) => value.toLocaleLowerCase().includes(query)));
 
-    let funnel = dataset.funnel.filter((stage) => selectedProfile === "all" || stage.profile === selectedProfile);
+    let funnel = selectedRuns ? buildFunnel(runs.filter(run=>!run.session_id), dataset.profile_order) : dataset.funnel.filter((stage) => selectedProfile === "all" || stage.profile === selectedProfile);
     if (selectedModel !== "all") {
       funnel = funnel.map((stage) => ({
         ...clone(stage),
@@ -758,7 +804,7 @@
       runCount: runs.length,
       modelCount: visibleModels.length,
       taskCount: tasks.length,
-      historyLeader: history ? historyLeader(rankedTasks) : null,
+      historyLeader: history ? historyLeader(tasks) : null,
       bestScore: runs.some((run) => run.session_id) && runs.length > 1 ? null : bestScore,
       passedCount: tasks.filter((task) => task.state === "passed").length,
       belowThresholdCount: tasks.filter((task) => task.state === "below_threshold").length,

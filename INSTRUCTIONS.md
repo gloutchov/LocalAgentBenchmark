@@ -1,6 +1,6 @@
 # User Manual – LocalAgent Benchmark
 
-Version **0.22.0**. The quick path and `session` command queue models from different providers. See the [Colibrì setup](QUICK-START_LocalProviders.md#colibrì) and the [guide to comparing models with Unsloth](QUICK-START_Colibri-Unsloth.md).
+Version **0.23.0**. The quick path and `session` command queue models from different providers. See the [Colibrì setup](QUICK-START_LocalProviders.md#colibrì) and the [guide to comparing models with Unsloth](QUICK-START_Colibri-Unsloth.md).
 
 ## 1. Purpose
 
@@ -168,7 +168,7 @@ Use **Latest session** in the guided launcher to open the latest guided data. **
 
 In **Benchmark history**, **Task details** shows one row per case, model, provider, and thinking mode. It displays the highest score and provides the lowest score, mean, and attempt count. **Highest average test score** identifies the model and provider with the highest arithmetic mean across scored attempts in the selected profiles. It includes tournament and independent selections. A single run uses its original overall score.
 
-Use **Export to CSV** to download the filtered **Task details** rows. **Export as site** downloads a ZIP with all reduced results loaded by the launcher. Unpack it and open `index.html`. Review the data and follow the [dashboard guide](QUICK-START_Dashboard.md#esportazione--exports) to publish it manually on GitHub Pages.
+Choose **Session**, **History**, or **Virtual tournament**; sandbox tabs separate effective isolation. History shows means and ranges by model ID and provider configuration within cohorts. The virtual tournament reconstructs 4→2 stages without changing original runs and marks missing trials and provisional results. **Export all results CSV** ignores filters and includes every reduced attempt and recorded outcome, exclusions, plans without results and Preliminary/Questionnaire summaries. **Export filtered CSV** retains the original filtered Task details export within Advanced analysis. **Export as site** downloads a ZIP with all reduced results loaded by the launcher. Unpack it and open `index.html`. Review the data and follow the [dashboard guide](QUICK-START_Dashboard.md#esportazione--exports) to publish it manually on GitHub Pages.
 
 The **Efficiency maps** use quality, median duration and median tokens. Horizontal axes are logarithmic. Each model retains its marker across providers and its point identifies the provider. The Pareto frontier connects points for which no other observation reaches at least the same quality at no greater cost while improving one measure. Use `Tab` to inspect points.
 
@@ -336,3 +336,5 @@ Run `python3 benchmark.py run --profile preliminary --models MODEL --thinking of
 The dashboard provides separate descriptive medians/ranges and counts for known answers, missing information, false premises, unsupported answers and unnecessary abstentions. N/A values, truncation and technical failures remain explicit. This is neither a universal hallucination rate nor a verified cold-start measurement. HTTP probes have no tools; recorded sandbox enforcement covers the Pi contract gate. [Complete configuration, privacy and troubleshooting](QUICK-START_Preliminary.md).
 
 The Preliminary dashboard separates and titles performance and grounding tables, with bar charts for each run/thinking cohort. Missing values remain unavailable without fabricated intervals or bars. On the landing page, Preliminary measurements open the “Method” chapter under “Real measurements.” Providers sit within What it measures (`#providers`), Full immersion precedes the dashboard, and Get started links to documentation.
+
+To export the entire loaded reduced dataset (including later imports), use **Export dashboard JSON**. Open `guided-run.json` with **Open report…**, not the JSON chooser. History and Virtual tournament default to all history; expand the selector to choose multiple days or sessions. Incompatible conditions stay separate. Compatible custom selection runs aggregate in History, never as tournament stages.

@@ -1,6 +1,6 @@
 # Manuale utente – LocalAgent Benchmark
 
-Versione **0.22.0**. Il percorso rapido e il comando `session` accodano modelli di provider diversi. Vedere la [configurazione di Colibrì](QUICK-START_LocalProviders.md#colibrì) e la [guida al confronto con Unsloth](QUICK-START_Colibri-Unsloth.md).
+Versione **0.23.0**. Il percorso rapido e il comando `session` accodano modelli di provider diversi. Vedere la [configurazione di Colibrì](QUICK-START_LocalProviders.md#colibrì) e la [guida al confronto con Unsloth](QUICK-START_Colibri-Unsloth.md).
 
 ## 1. Scopo
 
@@ -178,7 +178,7 @@ Usa **Ultima sessione** nel Percorso Rapido per aprire i dati dell’ultima sess
 
 Nello **Storico benchmark**, **Dettaglio task** tiene una riga per caso, modello, provider e modalità thinking. Mostra il punteggio più alto e permette di leggere il più basso, la media e il numero di tentativi. **Media migliore nei test** mostra il modello e il provider con la media aritmetica più alta sui tentativi valutabili dei profili selezionati. Include torneo e selezioni indipendenti. Il singolo run usa il suo punteggio complessivo originale.
 
-Usa **Esporta in CSV** per scaricare le righe filtrate di **Dettaglio task**. **Esporta come sito** scarica uno ZIP con tutti i risultati ridotti caricati dal launcher. Estrailo e apri `index.html`. Per pubblicare manualmente su GitHub Pages, segui [la guida Dashboard](QUICK-START_Dashboard.md#esportazione--exports) dopo aver revisionato i dati.
+Usa **Sessione**, **Storico** o **Torneo virtuale** per scegliere la vista principale; separa l’isolamento effettivo tramite le schede sandbox. Lo storico mostra medie e intervalli per ID modello e configurazione del provider entro coorti; il torneo virtuale ricostruisce le fasi 4→2 senza modificare i run originali, segnala prove mancanti e risultati provvisori. **Esporta tutti i risultati CSV** ignora i filtri e conserva ogni tentativo ridotto e gli altri esiti registrati, incluse esclusioni, piani senza risultato e riepiloghi Preliminary/Questionario. **Esporta vista CSV** mantiene il precedente export delle task filtrate in Analisi avanzata. **Esporta come sito** scarica uno ZIP con tutti i risultati ridotti caricati dal launcher. Estrailo e apri `index.html`. Per pubblicare manualmente su GitHub Pages, segui [la guida Dashboard](QUICK-START_Dashboard.md#esportazione--exports) dopo aver revisionato i dati.
 
 Le **Mappe di efficienza** usano qualità, durata mediana e token mediani. Gli assi orizzontali sono logaritmici. Il modello mantiene il suo simbolo e il dettaglio del punto identifica il provider. La frontiera di Pareto unisce i punti per cui nessun altro modello mostra qualità almeno uguale e costo al massimo uguale con un vantaggio in almeno una misura. I punti sono consultabili con `Tab`.
 
@@ -196,6 +196,8 @@ python3 dashboard.py --no-open --port 8765
 - `--dataset` accetta un singolo export già sanificato prodotto da `dashboard-data` e non si combina con directory di run;
 - `--no-open` evita l'apertura automatica del browser; copiare l'URL stampato;
 - `--port 0`, valore predefinito, sceglie una porta disponibile; una porta fissa occupata produce un errore chiaro.
+
+Per esportare il dataset ridotto caricato (anche dopo import) senza Terminale, usa **Esporta JSON dashboard**. Il manifesto `guided-run.json` va aperto con **Apri resoconto…**, non con il selettore JSON. Storico e Torneo virtuale partono da tutto lo storico; scegli più giorni o sessioni espandendo il selettore. Le condizioni incompatibili restano visibili separatamente. La Selezione libera è aggregabile nello Storico quando compatibile, non nel torneo.
 
 Il pulsante **Scegli file** dentro la pagina serve solo per aggiungere uno o più file `dashboard-data.json` compatibili. Non scegliere `run.json`, `report.json`, una directory, `REPORT.md`, `result.json`, log o altri artefatti raw. Per crearne uno:
 

@@ -14,8 +14,8 @@ from pathlib import Path, PureWindowsPath
 from typing import Any, Iterable
 
 
-DASHBOARD_SCHEMA_VERSION = 6
-SUPPORTED_DASHBOARD_SCHEMA_VERSIONS = {1, 2, 3, 4, 5, 6}
+DASHBOARD_SCHEMA_VERSION = 7
+SUPPORTED_DASHBOARD_SCHEMA_VERSIONS = {1, 2, 3, 4, 5, 6, 7}
 SUPPORTED_RUN_SCHEMA_VERSIONS = {2, 3, 4}
 SUPPORTED_REPORT_SCHEMA_VERSIONS = {2, 3, 4}
 MAX_SOURCE_BYTES = 32 * 1024 * 1024
@@ -39,8 +39,10 @@ RUN_FIELDS = {
 }
 PROVIDERS = ("ollama", "lmstudio", "llama_cpp", "unsloth", "colibri", "strata")
 SESSION_ID = re.compile(r"guided-multi-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}")
+LEGACY_GUIDED_ID = re.compile(r"guided-[0-9]{8}(?:-[0-9]{6}-[0-9a-f]{6})?")
 SCHEMA_5_RUN_FIELDS = RUN_FIELDS | {"provider", "session_id", "load_seconds"}
 SCHEMA_6_RUN_FIELDS = SCHEMA_5_RUN_FIELDS | {"questionnaire"}
+SCHEMA_7_RUN_FIELDS = SCHEMA_6_RUN_FIELDS | {"comparison", "planned"}
 SCHEMA_3_RUN_FIELDS = RUN_FIELDS - {"preliminary"}
 SCHEMA_2_RUN_FIELDS = SCHEMA_3_RUN_FIELDS - {"exclusions"}
 LEGACY_RUN_FIELDS = SCHEMA_2_RUN_FIELDS - {"thinking_control"}
@@ -536,7 +538,10 @@ def build_dashboard_data(run_dirs: Iterable[Path]) -> dict[str, Any]:
         profile = report_profile or manifest_profile
         if not profile:
             raise DashboardDataError(f"Profilo mancante nel run: {run_dir.name}")
-        run_id = _text(run_dir.name, maximum=120)
+        # A single-provider guided run reuses phase directory names on every day.
+        # Preserve its public session slug so independent JSON exports merge without collisions.
+        name = f"{run_dir.parent.name}--{run_dir.name}" if LEGACY_GUIDED_ID.fullmatch(run_dir.parent.name) else run_dir.name
+        run_id = _text(name, maximum=120)
         if not run_id or run_id in run_ids:
             raise DashboardDataError(f"ID run non valido o duplicato: {run_dir.name!r}")
         run_ids.add(run_id)
@@ -590,6 +595,10 @@ def build_dashboard_data(run_dirs: Iterable[Path]) -> dict[str, Any]:
             }
         )
 
+        from .dashboard_tournament import comparison_metadata, planned_tasks
+        runs[-1]["planned"] = planned_tasks(manifest, participants)
+        runs[-1]["comparison"] = comparison_metadata(manifest, report, runs[-1])
+
     return assemble_dashboard_data(runs)
 
 
@@ -598,13 +607,15 @@ def assemble_dashboard_data(runs: list[dict[str, Any]]) -> dict[str, Any]:
     order = _profile_order(run["profile"] for run in runs)
     profile_index = {profile: index for index, profile in enumerate(order)}
     runs.sort(key=lambda run: (profile_index[run["profile"]], run["id"]))
-    if any(run.get("questionnaire") for run in runs):
-        schema, fields = DASHBOARD_SCHEMA_VERSION, SCHEMA_6_RUN_FIELDS
+    if any(run.get("comparison") is not None or run.get("planned") for run in runs):
+        schema, fields = DASHBOARD_SCHEMA_VERSION, SCHEMA_7_RUN_FIELDS
+    elif any(run.get("questionnaire") for run in runs):
+        schema, fields = 6, SCHEMA_6_RUN_FIELDS
     elif any(run.get("provider") is not None or run.get("session_id") is not None for run in runs):
         schema, fields = 5, SCHEMA_5_RUN_FIELDS
     else:
         schema, fields = 4, RUN_FIELDS
-    optional = {"provider": None, "session_id": None, "load_seconds": None, "questionnaire": []}
+    optional = {"provider": None, "session_id": None, "load_seconds": None, "questionnaire": [], "comparison": None, "planned": []}
     runs = [{key: value for key, value in {**optional, **run}.items() if key in fields} for run in runs]
     dataset = {
         "schema_version": schema,
@@ -638,7 +649,7 @@ def validate_dashboard_data(dataset: Any) -> None:
     ids: set[str] = set()
     for run in runs:
         expected_run_fields = (
-            SCHEMA_6_RUN_FIELDS if dashboard_schema == 6 else SCHEMA_5_RUN_FIELDS if dashboard_schema == 5 else
+            SCHEMA_7_RUN_FIELDS if dashboard_schema == 7 else SCHEMA_6_RUN_FIELDS if dashboard_schema == 6 else SCHEMA_5_RUN_FIELDS if dashboard_schema == 5 else
             RUN_FIELDS if dashboard_schema == 4 else
             SCHEMA_3_RUN_FIELDS if dashboard_schema == 3 else
             SCHEMA_2_RUN_FIELDS if dashboard_schema == 2 else LEGACY_RUN_FIELDS
@@ -704,6 +715,10 @@ def validate_dashboard_data(dataset: Any) -> None:
         _validate_public_string_list(
             integrity.get("disqualified_models"), label=f"disqualified_models di {run['id']}"
         )
+        if dashboard_schema >= 7:
+            from .dashboard_tournament import valid_metadata
+            if not valid_metadata(run):
+                raise DashboardDataError("Metadati torneo non validi / Invalid tournament metadata")
         if dashboard_schema >= 2:
             thinking = _require_exact_fields(
                 run.get("thinking_control"),
