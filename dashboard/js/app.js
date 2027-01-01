@@ -7,6 +7,7 @@
   const Csv = window.LocalAgentDashboardCsv;
   const Tournament = window.LocalAgentTournament;
   const TournamentUI = window.LocalAgentTournamentUI;
+  const Preliminary = window.LocalAgentDashboardPreliminary;
   const MAX_FILE_BYTES = 32 * 1024 * 1024;
   const LANGUAGE_KEY = "localagent-dashboard-language";
   const THEME_KEY = "localagent-dashboard-theme";
@@ -157,7 +158,7 @@
   function setupViews() {
     const choices=sessionOptions();
     if(!state.selectedSession||!choices.has(state.selectedSession))state.selectedSession=choices.keys().next().value||null;
-    if(!state.viewType)state.viewType=state.meta.source==="history"||(!state.meta.session&&choices.size>1)?"history":"session";
+    if(!state.viewType)state.viewType=state.dataset.runs.length && state.dataset.runs.every(r=>r.profile==="preliminary") ? "preliminary" : state.meta.source==="history"||(!state.meta.session&&choices.size>1)?"history":"session";
     if(!state.sandbox){const types=new Set(state.dataset.runs.map(Tournament.sandboxKind));state.sandbox=types.size===1?[...types][0]:"all";}
     document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===state.viewType)));
     document.querySelectorAll("[data-sandbox]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.sandbox===state.sandbox)));
@@ -186,7 +187,8 @@
     const chosen=selectedRuns();
     const runIds=chosen.map(r=>r.id);
     const viewSessions=state.viewType==="session"?sessions.filter(s=>`session:${s.id}`===state.selectedSession&&chosen.length):sessions.filter(s=>chosen.some(r=>r.session_id===s.id));
-    const view = Core.createDashboardView(state.dataset, {...state.filters,runIds}, viewSessions, history);
+    const isPreliminary = state.viewType === "preliminary";
+    const view = Core.createDashboardView(state.dataset, isPreliminary ? {profile:"preliminary",runIds} : {...state.filters,runIds}, viewSessions, history);
     state.view = view;
     document.getElementById("export-csv").disabled = !view.taskResults.length;
     document.getElementById("export-all-csv").disabled = !state.dataset.runs.length;
@@ -201,7 +203,11 @@
     UI.renderKpis(view);
     UI.renderIntegrity(view);
     UI.renderOverall(view);
-    UI.renderPreliminary(view);
+    const primary = document.getElementById("primary-view");
+    primary.hidden = isPreliminary;
+    document.getElementById("advanced-dashboard").hidden = isPreliminary;
+    document.getElementById("preliminary-panel").hidden = !isPreliminary;
+    if (isPreliminary) Preliminary.renderDedicated(view, Tournament.sandboxKind);
     UI.renderLeaderboard(view);
     UI.renderComparison(view);
     UI.renderEfficiency(view);
@@ -209,7 +215,7 @@
     UI.renderSession(viewSessions, view, history);
     const primaryRuns=state.viewType==="virtual"?chosen:chosen.filter(r=>state.viewType==="session"||state.filters.profile==="all"||r.profile===state.filters.profile);
     const primaryView=state.viewType==="session"?Core.createDashboardView(state.dataset,{runIds},viewSessions,false):view;
-    TournamentUI.render(state.viewType,primaryRuns,viewSessions,primaryView);
+    if (!isPreliminary) TournamentUI.render(state.viewType,primaryRuns,viewSessions,primaryView);
     UI.renderTasks(view, UI.showTaskDialog);
     UI.renderRuns(view);
     renderStatus();

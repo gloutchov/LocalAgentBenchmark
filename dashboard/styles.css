@@ -1557,3 +1557,11 @@ main{padding-top:.75rem;}.source-strip{padding:.7rem .85rem;gap:.8rem;margin-bot
 .scope-list input{flex:0 0 auto;margin-top:.25rem;}
 .cohort-body{margin-top:.65rem;min-width:0;}
 @media (max-width:850px){.history-scope,.cohort-panel{padding:.5rem;}.history-scope>label{align-items:stretch;flex-direction:column;}.history-scope select{width:100%;}}
+
+/* Dedicated Preliminary tab: explicit hidden states and scrollable comparison tables. */
+#primary-view[hidden], #advanced-dashboard[hidden], #preliminary-panel[hidden], #preliminary-details[hidden] {display:none!important;}
+#preliminary-summary {min-width:0;}
+#preliminary-summary .table-scroll {margin-bottom:1rem;}
+#preliminary-summary td {overflow-wrap:normal;word-break:normal;}
+#preliminary-summary td:last-child {overflow-wrap:anywhere;min-width:9rem;}
+#preliminary-summary th {white-space:normal;}

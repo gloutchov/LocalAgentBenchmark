@@ -201,6 +201,11 @@ The Questionnaire section shows answer coverage, omissions, truncation, grading 
 
 ## Preliminary (schema 4)
 
+Il quarto tab **Preliminary** raccoglie test Preliminary e Questionario senza alterare il torneo. Usa la selezione comune di giorni/sessioni e sandbox; la tabella conserva una riga per run, modello, provider, modalità e contesto, separando gli stati sandbox. Apri **Tabelle e grafici per prova** per approfondire. Nessuna media di mediane o classifica fra condizioni diverse. Il CSV completo e JSON includono anche queste prove; il CSV filtrato delle task non attribuisce loro score.
+
+The fourth **Preliminary** tab collects Preliminary and Questionnaire separately from the tournament. It shares day/session and sandbox selection; one row per run, model, provider, mode and context preserves distinct sandbox states. Expand **Tables and charts by run** for detail. No averaging medians or ranking across conditions. Complete CSV and JSON include these measurements; filtered task CSV does not score them.
+
+
 Passare anche la directory Preliminary a `python3 dashboard.py` oppure a `benchmark.py dashboard-data`. La sezione dedicata mostra mediane [min–max], metriche N/D, campioni falliti/troncati e conteggi di affidabilità, raggruppati per fase compatibile o per run, mantenendo distinte le modalità thinking. Non aggiunge punti, mappe qualità o stadi al funnel. Export 1/2/3 restano compatibili; soltanto aggregati in whitelist passano nello schema 4.
 
 Include a Preliminary directory in `python3 dashboard.py` or `benchmark.py dashboard-data`. Its separate section shows medians [min–max], N/A telemetry, failed/truncated samples and grounding counts by compatible phase or run, with thinking modes separated. It adds no scores, quality-map points or funnel stages. Legacy exports 1/2/3 remain supported; schema 4 contains only whitelisted aggregates. See [Preliminary](QUICK-START_Preliminary.md).
