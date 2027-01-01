@@ -621,3 +621,29 @@ test("single-provider legacy guided phases are selectable as one session",()=>{
   assert.deepEqual(Tournament.selectScope(all,"session",new Set([Tournament.scopeKey(a,"session")])).map(r=>r.id),[a.id,b.id]);
   assert.equal(Tournament.filteredRuns(synthetic7(all),"all","all","all","",Tournament.scopeKey(a,"session")).length,2);
 });
+
+test("dedicated Preliminary comparison retains per-run evidence and separates sandbox states", () => {
+  const P = require("../js/preliminary.js");
+  const runs = [
+    {id:"a",provider:"ollama",benchmark_version:"0.23.0",finished_at:"2026-12-29T10:00:00Z",thinking_control:{requested:"off",status:"passed"},sandbox:{backend:"macos-seatbelt",enforced:true,filesystem_isolation:true,process_isolation:true,network_isolation:true}},
+    {id:"b",provider:"lmstudio",benchmark_version:"0.23.0",finished_at:"2026-12-30T10:00:00Z",thinking_control:{requested:"medium",status:"partial"},sandbox:{backend:"audit-only",enforced:false,filesystem_isolation:false,process_isolation:false,network_isolation:false}},
+    {id:"c",provider:"ollama",sandbox:{}},
+  ];
+  const view={runs,preliminary:[
+    {run_id:"a",model:"alpha",context:"short",status:"measured",first_answer_seconds:0},
+    {run_id:"a",model:"alpha",context:"long",status:"measured",first_answer_seconds:2},
+    {run_id:"b",model:"alpha",context:"short",status:"unavailable",first_answer_seconds:null},
+    {run_id:"c",model:"alpha",context:"grounding",status:"unavailable"},
+  ],questionnaire:[{run_id:"b",model:"alpha",status:"truncated",answered:1}]};
+  const before=JSON.stringify(view);
+  const groups=P.comparisonGroups(view,Tournament.sandboxKind);
+  assert.deepEqual(groups.map(g=>g.sandbox),["active","inactive","unknown"]);
+  assert.equal(groups[0].preliminary.length,2);
+  assert.equal(groups[0].preliminary.find(x=>x.row.context==="short").row.first_answer_seconds,0);
+  assert.equal(groups[1].preliminary[0].row.first_answer_seconds,null);
+  assert.equal(groups[1].questionnaire[0].provider,"lmstudio");
+  assert.equal(groups[1].questionnaire[0].mode,"medium");
+  assert.equal(groups[2].preliminary[0].mode,"unknown");
+  assert.equal(JSON.stringify(view),before);
+  assert.deepEqual(P.comparisonGroups({runs:[],preliminary:[],questionnaire:[]},Tournament.sandboxKind),[]);
+});

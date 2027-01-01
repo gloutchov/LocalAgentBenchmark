@@ -157,7 +157,83 @@
     group.append(summary.wrapper);
   }
 
-  function render(view) {
+  // Descriptive rows only: keep each run, context, provider and mode identifiable.
+  // Never combine medians of different runs or rank incompatible measurements.
+  function comparisonGroups(view, sandboxKind) {
+    const runsById = new Map(view.runs.map(run => [run.id, run]));
+    const out = new Map();
+    for (const [type, rows] of [["preliminary", view.preliminary || []], ["questionnaire", view.questionnaire || []]]) {
+      for (const row of rows) {
+        const run = runsById.get(row.run_id);
+        if (!run) continue;
+        const sandbox = sandboxKind(run);
+        if (!out.has(sandbox)) out.set(sandbox, {preliminary: [], questionnaire: []});
+        out.get(sandbox)[type].push({
+          row, provider: run.provider, runId: run.id, version: run.benchmark_version,
+          date: run.finished_at || run.started_at || null,
+          mode: run.thinking_control?.requested || "unknown",
+          modeStatus: run.thinking_control?.status || "unknown",
+        });
+      }
+    }
+    const compare = (a,b) => (a.row.model_id || a.row.model).localeCompare(b.row.model_id || b.row.model)
+      || String(a.provider).localeCompare(String(b.provider))
+      || a.mode.localeCompare(b.mode) || String(a.row.context || "").localeCompare(String(b.row.context || ""))
+      || String(b.date || "").localeCompare(String(a.date || ""));
+    return ["active","inactive","unknown"].filter(key=>out.has(key)).map(key=>({
+      sandbox:key, preliminary:out.get(key).preliminary.sort(compare), questionnaire:out.get(key).questionnaire.sort(compare),
+    }));
+  }
+
+  function renderDedicated(view, sandboxKind) {
+    const groups = comparisonGroups(view, sandboxKind);
+    const summary = document.getElementById("preliminary-summary");
+    const panel = document.getElementById("preliminary-panel");
+    const details = document.getElementById("preliminary-details");
+    render(view, sandboxKind);
+    panel.hidden = false;
+    panel.querySelector("h2").textContent = t("preliminary_title") + " / " + t("questionnaire");
+    panel.querySelector("p").textContent = t("preliminary_compare_note");
+    summary.replaceChildren();
+    details.hidden = groups.length === 0;
+    if (!groups.length) {
+      summary.append(node("p","section-note",t("preliminary_empty")));
+      return;
+    }
+    const fraction = (n,d) => finite(n) && finite(d) && d > 0 ? `${n}/${d}` : t("unknown");
+    const meta = ["model","provider","preliminary_mode"];
+    const metadata = item => [
+      item.row.model_id || item.row.model, Core.PROVIDER_LABELS[item.provider] || item.provider || t("unknown"),
+      `${item.mode} · ${item.modeStatus}`,
+    ];
+    for (const group of groups) {
+      const area = node("section","preliminary-run");
+      area.dataset.preliminarySandbox = group.sandbox;
+      area.append(node("h3","",t("sandbox") + " · " + t("sb_"+group.sandbox)));
+      const speed = group.preliminary.filter(item=>item.row.context!=="grounding");
+      const ground = group.preliminary.filter(item=>item.row.context==="grounding");
+      for (const [rows, title, columns, values] of [
+        [speed, "preliminary_performance_title", ["preliminary_context","state","preliminary_samples","preliminary_first","preliminary_tps","preliminary_decode"],
+          r=>[r.context,t("preliminary_"+r.status),fraction(r.completed,r.samples),number(r.first_answer_seconds,3),number(r.output_tokens_per_second),number(r.decode_tokens_per_second)]],
+        [ground, "preliminary_grounding_title", ["state","preliminary_samples","preliminary_known","preliminary_missing","preliminary_premise","preliminary_unsupported"],
+          r=>[t("preliminary_"+r.status),fraction(r.completed,r.samples),fraction(r.known_correct,r.known_total),fraction(r.missing_correct,r.missing_total),fraction(r.premise_correct,r.premise_total),number(r.unsupported_answers)]],
+        [group.questionnaire,"questionnaire",["state","questionnaire_answered","questionnaire_correct","questionnaire_incorrect","questionnaire_manual","preliminary_first","questionnaire_duration"],
+          r=>[t("questionnaire_"+r.status),fraction(r.answered,r.questions),fraction(r.objective_correct,r.objective_questions),number(r.objective_incorrect),number(r.manual_pending),number(r.first_answer_seconds,3),number(r.duration_seconds,3)]],
+      ]) {
+        if (!rows.length) continue;
+        area.append(node("h4","",t(title)));
+        const result = table([...meta,...columns,"preliminary_date","preliminary_run"],title);
+        result.wrapper.tabIndex = 0;
+        result.wrapper.setAttribute("role","region");
+        result.wrapper.setAttribute("aria-label",t(title));
+        for (const item of rows) appendRow(result.body,[...metadata(item),...values(item.row),item.date ? item.date.replace("T"," ").replace("Z"," UTC") : t("unknown"),`${item.runId} · ${item.version || t("unknown")}`]);
+        area.append(result.wrapper);
+      }
+      summary.append(area);
+    }
+  }
+
+  function render(view, sandboxKind = null) {
     const panel = document.getElementById("preliminary-panel"), container = document.getElementById("preliminary-results");
     const rows = view.preliminary || [];
     const questionnaire = view.questionnaire || [];
@@ -165,10 +241,12 @@
     panel.querySelector("h2").textContent = t(rows.length ? "preliminary_title" : "questionnaire");
     panel.querySelector("p").textContent = t(rows.length ? "preliminary_note" : "questionnaire_note");
     container.replaceChildren();
-    for (const [runId, selected] of Core.groupRows(rows)) {
+    for (const [runId, selected] of Core.groupRows(rows, sandboxKind ? row=>row.run_id : undefined)) {
       const first = selected[0];
       const group = node("section", "preliminary-run");
-      group.append(node("h3", "", `${first.comparison_session || runId} · ${t("thinking_control")}: ${first.thinking_mode}`));
+      const run = view.runs.find(item=>item.id===first.run_id);
+      const sb = sandboxKind && run ? " · " + t("sb_"+sandboxKind(run)) : "";
+      group.append(node("h3", "", `${sandboxKind ? runId : first.comparison_session || runId} · ${t("thinking_control")}: ${first.thinking_mode}${sb}`));
       const performance = sortTable(selected.filter((item) => item.context !== "grounding"));
       const grounding = sortTable(selected.filter((item) => item.context === "grounding"), true);
       const perfSection = node("section", "preliminary-section");
@@ -205,10 +283,11 @@
     for (const [runId, answers] of Core.groupRows(questionnaire)) {
       const group = node("section", "preliminary-run");
       const run = view.runs.find((item) => item.id === runId);
-      group.append(node("h3", "", `${runId} · ${t("thinking_control")}: ${run.thinking_control.requested}`));
+      const sb = sandboxKind && run ? " · " + t("sb_"+sandboxKind(run)) : "";
+      group.append(node("h3", "", `${runId} · ${t("thinking_control")}: ${run.thinking_control?.requested || t("unknown")}${sb}`));
       renderQuestionnaire(group, answers);
       container.append(group);
     }
   }
-  return {formatRange, metricSeries, groundingSeries, sampleSeries, sortTable, sortSeries, render};
+  return {formatRange, metricSeries, groundingSeries, sampleSeries, sortTable, sortSeries, render, comparisonGroups, renderDedicated};
 });

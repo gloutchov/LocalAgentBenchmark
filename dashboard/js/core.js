@@ -818,7 +818,7 @@
     return {
       questionnaire: runs.flatMap((run) => (run.questionnaire || [])
         .filter((row) => selectedModel === "all" || row.model === selectedModel || modelLabel(run, row.model) === selectedModel)
-        .map((row) => ({...clone(row), model: modelLabel(run, row.model), run_id: run.id}))),
+        .map((row) => ({...clone(row), model: modelLabel(run, row.model), model_id: row.model, run_id: run.id}))),
       preliminary: runs.flatMap((run) => (run.preliminary || []).map((row) => {
         const cohort = cohorts.get(run.id);
         return { ...tagged(run, row), cohort_id: cohort?.id, comparison_session: cohort?.session };

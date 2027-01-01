@@ -87,6 +87,7 @@
         <button type="button" data-view="session" data-i18n="view_session" aria-pressed="false">Session</button>
         <button type="button" data-view="history" data-i18n="view_history" aria-pressed="false">History</button>
         <button type="button" data-view="virtual" data-i18n="view_virtual" aria-pressed="false">Virtual tournament</button>
+        <button type="button" data-view="preliminary" data-i18n="view_preliminary" aria-pressed="false">Preliminary</button>
       </nav>
       <div class="sandbox-navigation" role="group" aria-labelledby="sandbox-filter-label">
         <strong id="sandbox-filter-label" data-i18n="sandbox">Sandbox</strong>
@@ -108,6 +109,15 @@
       </details>
       <div id="history-selector-panel" class="view-toolbar" hidden><label for="history-profile"><span data-i18n="profile">Profile</span><select id="history-profile"></select></label></div>
       <section id="primary-view" class="primary-dashboard" aria-live="polite"></section>
+      <section id="preliminary-panel" class="panel" aria-labelledby="preliminary-heading" hidden>
+        <h2 id="preliminary-heading" data-i18n="preliminary_title">Preliminary</h2>
+        <p data-i18n="preliminary_note"></p>
+        <div id="preliminary-summary"></div>
+        <details id="preliminary-details" class="advanced-dashboard">
+          <summary data-i18n="preliminary_details">Detailed tables and charts</summary>
+          <div id="preliminary-results"></div>
+        </details>
+      </section>
       <details class="advanced-dashboard" id="advanced-dashboard">
         <summary data-i18n="advanced_analysis">Advanced analysis and filtered export</summary>
       <section class="filter-panel" aria-labelledby="filter-heading">
@@ -170,11 +180,7 @@
         <div id="session-results"></div>
       </section>
 
-      <section id="preliminary-panel" class="panel" aria-labelledby="preliminary-heading" hidden>
-        <h2 id="preliminary-heading" data-i18n="preliminary_title">Preliminary</h2>
-        <p data-i18n="preliminary_note"></p>
-        <div id="preliminary-results"></div>
-      </section>
+
 
       <div class="two-column-layout">
         <section class="panel" aria-labelledby="leaderboard-heading">
