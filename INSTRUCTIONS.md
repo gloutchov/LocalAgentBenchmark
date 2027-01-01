@@ -1,6 +1,8 @@
 # User Manual – LocalAgent Benchmark
 
-Version **0.23.0**. The quick path and `session` command queue models from different providers. See the [Colibrì setup](QUICK-START_LocalProviders.md#colibrì) and the [guide to comparing models with Unsloth](QUICK-START_Colibri-Unsloth.md).
+Version **0.23.1**. The quick path and `session` command queue models from different providers. See the [Colibrì setup](QUICK-START_LocalProviders.md#colibrì) and the [guide to comparing models with Unsloth](QUICK-START_Colibri-Unsloth.md).
+The dashboard includes a dedicated **Preliminary** tab with measurements and Questionnaire filtered by days/sessions and sandbox, without tournament scores.
+
 
 ## 1. Purpose
 

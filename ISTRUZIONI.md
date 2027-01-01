@@ -1,6 +1,8 @@
 # Manuale utente – LocalAgent Benchmark
 
-Versione **0.23.0**. Il percorso rapido e il comando `session` accodano modelli di provider diversi. Vedere la [configurazione di Colibrì](QUICK-START_LocalProviders.md#colibrì) e la [guida al confronto con Unsloth](QUICK-START_Colibri-Unsloth.md).
+Versione **0.23.1**. Il percorso rapido e il comando `session` accodano modelli di provider diversi. Vedere la [configurazione di Colibrì](QUICK-START_LocalProviders.md#colibrì) e la [guida al confronto con Unsloth](QUICK-START_Colibri-Unsloth.md).
+La dashboard include un tab **Preliminary** con le misure e il Questionario, filtrabili per giorni/sessioni e sandbox, senza punteggi del torneo.
+
 
 ## 1. Scopo
 
